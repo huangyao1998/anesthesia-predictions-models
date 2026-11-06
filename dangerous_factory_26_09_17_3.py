@@ -1,8 +1,13 @@
+import os
+os.environ['JOBLIB_TEMP_FOLDER']='D:/tmp_joblib'
+os.makedirs('D:/tmp_joblib',exist_ok=True)
+os.environ['OMP_NUM_THREADS']='1'
+os.environ['OPENBLAS_NUM_THREADS']='1'
+os.environ['MKL_NUM_THREADS']='1'
 import pandas as pd
 import numpy as np
-import os
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder,StandardScaler
 from sklearn.model_selection import StratifiedKFold,cross_val_score
 from joblib import Parallel,delayed
 from pathlib import Path
@@ -21,7 +26,7 @@ MIN_CLASS_RATIO=0.10
 C_GRID=np.logspace(-4,0,20)
 CV_FOLDS=5
 RANDOM_SEED=42
-N_JOBS=4
+N_JOBS=-1
 GROUP_COL='ca_group'
 NORMAL_VAL=0
 ABNORMAL=2
@@ -43,14 +48,15 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
         else:
             n_sub_by_class[c]=int(n_c)*SAMPLE_RATIO
     cv=StratifiedKFold(n_splits=CV_FOLDS,shuffle=True,random_state=RANDOM_SEED)
-    scoring='roc_auc' if len(np.unique(y))==2 else 'roc_auc_ovr_weighted'
     best_c,best_auc=None,-np.inf
-    for C in tqdm(C_GRID,desc=f"{tag}选C"):
-        clf=LogisticRegression(penalty='l1',solver='liblinear',C=C ,max_iter=10000,
-                               random_state=RANDOM_SEED,class_weight='balanced')
-        auc=cross_val_score(clf,X,y,cv=cv,scoring=scoring).mean()
-        if auc>best_auc:
-            best_auc,best_c=auc,C
+    def eval_one_C(C):
+        clf = LogisticRegression(penalty='l1', solver='liblinear', C=C, max_iter=10000,
+                                 random_state=RANDOM_SEED, class_weight='balanced')
+        auc = cross_val_score(clf, X, y, cv=cv, scoring='average_precision', n_jobs=1).mean()
+        return C,auc
+    results=Parallel(n_jobs=-1,backend='loky',return_as='generator')(delayed(eval_one_C)(C) for C in C_GRID)
+    results=list(tqdm(results,total=len(C_GRID),desc=f"{tag}选C"))
+    best_c,best_auc=max(results,key=lambda x:x[1])
     print(f"[{tag}]最佳C:{best_c:.4f} CV AUC:{best_auc:.4f}")
     print(f"[{tag}拟合全量模型")
     base_clf=LogisticRegression(penalty='l1',solver='liblinear',C=best_c,max_iter=10000,
@@ -75,7 +81,7 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
         clf.fit(X[idx],y[idx])
         return(clf.coef_!=0).any(axis=0).astype(int) if clf.coef_.ndim>1 else(clf.coef_[0]!=0).astype(int)
     print(f'[{tag}] Bootstrap {N_BOOTSTRAP}次')
-    counts=Parallel(n_jobs=N_JOBS,backend='threading')(delayed(one_boot)(RANDOM_SEED+b)for b in tqdm(range(N_BOOTSTRAP),desc=f"{tag} Bootstrap"))
+    counts=Parallel(n_jobs=N_JOBS,backend='loky')(delayed(one_boot)(RANDOM_SEED+b)for b in tqdm(range(N_BOOTSTRAP),desc=f"{tag} Bootstrap"))
     freq=np.sum(counts,axis=0)/N_BOOTSTRAP
     stab_df=pd.DataFrame({'feature':feature_names,'coef_abs_mean':coef_abs,'freq':freq})
     split=stab_df['feature'].str.rsplit('_',n=1)
@@ -96,7 +102,7 @@ print(f'group 分布：/n{ca_df[GROUP_COL].value_counts().sort_index()}')
 factory_cols = [col for col in ca_df.columns if "label" in str(col)]
 print(f"factory列：{factory_cols}")
 X_cat_all=ca_df[factory_cols].astype(str)
-encoder=OneHotEncoder(drop='first',sparse=False,handle_unknown='ignore')
+encoder=OneHotEncoder(drop='first',sparse_output=False,handle_unknown='error')
 X_all=encoder.fit_transform(X_cat_all)
 feature_names=encoder.get_feature_names_out(factory_cols)
 print(f"One_Hot 后特征数：{X_all.shape[1]}")
@@ -105,13 +111,15 @@ print(f"\n{'=' * 60}")
 print("L1：test vs missing")
 print('=' * 60)
 y1=(ca_df[GROUP_COL].values==MISSING).astype(int)
+scaler=StandardScaler()
+X_all= scaler.fit_transform(X_all)
 s1=run_lasso_stability(X_all,y1,feature_names,tag="L1_test vs missing",N_BOOTSTRAP=N_BOOTSTRAP,FREQ_THRESHOLD=FREQ_THRESHOLD,
                        SAMPLE_RATIO=SAMPLE_RATIO,MIN_CLASS_RATIO=MIN_CLASS_RATIO,C_GRID=C_GRID,CV_FOLDS=CV_FOLDS,
                        RANDOM_SEED=RANDOM_SEED,N_JOBS=N_JOBS)
 summaries.append(s1)
 gc.collect()
 print(f"\n{'=' * 60}")
-print("第一层：normal vs abnormal")
+print("第二层：normal vs abnormal")
 print('=' * 60)
 mask_measured=ca_df[GROUP_COL].isin([NORMAL_VAL,ABNORMAL]).values
 X2 = X_all[mask_measured]

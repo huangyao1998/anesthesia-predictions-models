@@ -3,7 +3,7 @@ import numpy as np
 import os
 import glob
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder,StandardScaler
 from sklearn.model_selection import StratifiedKFold,cross_val_score
 from joblib import Parallel,delayed
 from pathlib import Path
@@ -41,10 +41,9 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
         else:
             n_sub_by_class[c] = int(n_c * SAMPLE_RATIO)
         cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_SEED)
-        scoring = 'roc_auc' if len(np.unique(y)) == 2 else 'roc_auc_ovr_weighted'
         best_c, best_auc = None, -np.inf
     for C in tqdm(C_GRID, desc=f"{tag}选C"):
-         clf=LogisticRegression(penalty='l1',solver='saga',C=C ,multi_class='multinomial',max_iter=10000,
+         clf=LogisticRegression(penalty='l1',solver='saga',C=C,max_iter=10000,
                                random_state=RANDOM_SEED,n_jobs=N_JOBS,class_weight='balanced')
          auc=cross_val_score(clf,X,y,cv=cv,scoring='roc_auc_ovr_weighted',n_jobs=1).mean()
          if auc>best_auc:
@@ -67,7 +66,7 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
         idx=np.concatenate(idx_list)
         if len(np.unique(y[idx]))<2:
             return np.zeros(n_features)
-        clf=LogisticRegression(penalty='l1',solver='saga',C=best_c,multi_class='multinomial',max_iter=10000,
+        clf=LogisticRegression(penalty='l1',solver='saga',C=best_c,max_iter=10000,
                                        random_state=RANDOM_SEED,class_weight='balanced')
         clf.fit(X[idx],y[idx])
         return(clf.coef_!=0).any(axis=0).astype(int)
@@ -91,11 +90,13 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
 factory_cols = [col for col in mbp_df.columns if "label" in str(col)]
 print(f"factory列：{factory_cols}")
 X_cat_all = mbp_df[factory_cols].astype(str)
-encoder = OneHotEncoder(drop='first', sparse=False, handle_unknown='ignore')
+encoder = OneHotEncoder(drop='first', sparse_output=False, handle_unknown='error')
 X = encoder.fit_transform(X_cat_all)
 feature_names = encoder.get_feature_names_out(factory_cols)
 print(f"One_Hot 后特征数：{X.shape[1]}")
 y= mbp_df[GROUP_COL].values
+scaler=StandardScaler()
+X = scaler.fit_transform(X)
 s=run_lasso_stability(X,y,feature_names,tag="L_groups",N_BOOTSTRAP=N_BOOTSTRAP,FREQ_THRESHOLD=FREQ_THRESHOLD,
                        SAMPLE_RATIO=SAMPLE_RATIO,MIN_CLASS_RATIO=MIN_CLASS_RATIO,C_GRID=C_GRID,CV_FOLDS=CV_FOLDS,
                        RANDOM_SEED=RANDOM_SEED,N_JOBS=N_JOBS)

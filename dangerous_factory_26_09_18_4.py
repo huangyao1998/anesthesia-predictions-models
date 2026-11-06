@@ -1,8 +1,13 @@
+import os
+os.environ['JOBLIB_TEMP_FOLDER'] = 'D:/tmp_joblib'
+os.makedirs('D:/tmp_joblib', exist_ok=True)
+os.environ['OMP_NUM_THREADS'] = '1'
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
+os.environ['MKL_NUM_THREADS'] = '1'
 import pandas as pd
 import numpy as np
-import os
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder,StandardScaler
 from sklearn.model_selection import StratifiedKFold,cross_val_score
 from joblib import Parallel,delayed
 from pathlib import Path
@@ -17,61 +22,55 @@ os.makedirs(save_folder,exist_ok=True)
 N_BOOTSTRAP=100
 FREQ_THRESHOLD=0.8
 SAMPLE_RATIO=0.8
-MIN_CLASS_RATIO=0.15
+MIN_CLASS_RATIO=0.05
 C_GRID=np.logspace(-4,0,20)
 CV_FOLDS=5
 RANDOM_SEED=42
-N_JOBS=4
+N_JOBS=-1
 GROUP_COL='ph_group'
-MEASURED_VAL=[0,1,2,3,4,5,6]
+NORMAL_VAL=0
+ABNORMAL_VAL=[1,2,3,4,5,6]
 MISSING=7
+TEST_VAL=[0,1,2,3,4,5,6]
 def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_RATIO,MIN_CLASS_RATIO,
                         C_GRID,CV_FOLDS,RANDOM_SEED,N_JOBS):
-    n=len(y)
-    n_features=X.shape[1]
+    n = len(y)
+    n_features = X.shape[1]
     n_classes=len(np.unique(y))
-    is_multiclass=n_classes>2
-    if is_multiclass:
-        solver='saga'
-        clf_kwargs={'multi_class':'multinomial'}
-        scoring='roc_auc_ovr_weighted'
-    else:
-        solver='liblinear'
-        clf_kwargs={}
-        scoring='roc_auc'
-    print(f"\n[{tag}样本{n},类别数{n_classes}，solver={solver}")
-    class_counts=pd.Series(y).value_counts().sort_index()
-    class_ratio=class_counts/n
-    print(pd.DataFrame({'count':class_counts,'ratio':class_ratio.round(4)}))
-    n_sub_by_class={}
-    full_draw_classes=[]
+    solver='liblinear'
+    clf_kwargs={}
+    scoring='average_precision'
+    print(f'\n[{tag}样本{n}，类别数{n_classes}，solver={solver}]')
+    class_counts = pd.Series(y).value_counts().sort_index()
+    class_ratio = class_counts / n
+    n_sub_by_class = {}
+    full_draw_classes = []
     for c in class_counts.index:
-        n_c=int(class_counts[c])
-        ratio_c=float(class_ratio[c])
-        if ratio_c<MIN_CLASS_RATIO:
-            n_sub_by_class[c]=n_c
+        n_c =int(class_counts[c])
+        ratio_c = float(class_ratio[c])
+        if ratio_c < MIN_CLASS_RATIO:
+            n_sub_by_class[c] = n_c
             full_draw_classes.append(c)
         else:
-            n_sub_by_class[c]=int(n_c*SAMPLE_RATIO)
-        print(f'[{tag}全抽类别：{full_draw_classes}')
-    cv=StratifiedKFold(n_splits=CV_FOLDS,shuffle=True,random_state=RANDOM_SEED)
-    best_c,best_auc=None,-np.inf
-    print(f"[{tag}]选c")
-    for C in tqdm(C_GRID,desc=f"{tag}选C"):
-        clf=LogisticRegression(penalty='l1',solver=solver,C=C ,max_iter=10000,
-                               random_state=RANDOM_SEED,class_weight='balanced',**clf_kwargs)
-        auc=cross_val_score(clf,X,y,cv=cv,scoring=scoring,n_jobs=1).mean()
-        if auc>best_auc:
-            best_auc,best_c=auc,C
-    print(f"[{tag}]最佳C:{best_c:.4f} CV AUC:{best_auc:.4f}")
-    print(f"[{tag}拟合全量模型")
-    base_clf=LogisticRegression(penalty='l1',solver=solver,C=best_c,max_iter=10000,
+            n_sub_by_class[c] = int(n_c * SAMPLE_RATIO)
+        cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_SEED)
+        best_c, best_auc = None, -np.inf
+    def eval_one_C(C):
+        clf = LogisticRegression(penalty='l1', solver='liblinear', C=C, max_iter=10000,
+                                 random_state=RANDOM_SEED, class_weight='balanced')
+        auc = cross_val_score(clf, X, y, cv=cv, scoring=scoring, n_jobs=1).mean()
+        return C, auc
+    results = Parallel(n_jobs=-1, backend='loky', return_as='generator')(delayed(eval_one_C)(C) for C in C_GRID)
+    results = list(tqdm(results, total=len(C_GRID), desc=f"{tag}选C"))
+    best_c, best_auc = max(results, key=lambda x: x[1])
+    print(f"\nbest C:{best_c:.4f}  CV AUC:{best_auc:.4f}")
+    base_clf=LogisticRegression(penalty='l1',solver=solver,C=best_c,max_iter=5000,
                                 random_state=RANDOM_SEED, class_weight='balanced',**clf_kwargs)
     base_clf.fit(X,y)
     if base_clf.coef_.ndim>1:
         coef_abs=np.abs(base_clf.coef_).mean(axis=0)
     else:
-        coef_abs=np.abs(base_clf.coef_[0])
+        coef_abs = np.abs(base_clf.coef[0])
     def one_boot(seed):
         r=np.random.default_rng(seed)
         idx_list=[]
@@ -85,15 +84,16 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
         idx=np.concatenate(idx_list)
         if len(np.unique(y[idx]))<2:
             return np.zeros(n_features)
-        clf=LogisticRegression(penalty='l1',solver=solver,C=best_c,max_iter=10000,
-                                       random_state=RANDOM_SEED,class_weight='balanced')
+        clf=LogisticRegression(penalty='l1',solver=solver,C=best_c,max_iter=5000,
+                                       random_state=RANDOM_SEED,class_weight='balanced',**clf_kwargs)
         clf.fit(X[idx],y[idx])
         if clf.coef_.ndim>1:
-            return (clf.coef_!=0).any(axis=0).astype(int)
+           return (clf.coef_!=0).any(axis=0).astype(int)
         else:
-            return (clf.coef_!=0).any(axis=0)
-    print(f'[{tag}] Bootstrap {N_BOOTSTRAP}次')
-    counts=Parallel(n_jobs=N_JOBS,backend='threading')(delayed(one_boot)(RANDOM_SEED+b)for b in tqdm(range(N_BOOTSTRAP),desc=f"{tag} Bootstrap"))
+            return(clf.coef_!=0).any(axis=0).astype(int)
+    print(f'\nBootstrap {N_BOOTSTRAP}次')
+    counts=Parallel(n_jobs=N_JOBS,backend='threading')(delayed(one_boot)(RANDOM_SEED+b)for b in tqdm(range(N_BOOTSTRAP),
+                                                                                                     desc=f'{tag}Bootstrap'))
     freq=np.sum(counts,axis=0)/N_BOOTSTRAP
     stab_df=pd.DataFrame({'feature':feature_names,'coef_abs_mean':coef_abs,'freq':freq})
     split=stab_df['feature'].str.rsplit('_',n=1)
@@ -101,44 +101,49 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
     stab_df['class_code']=split.str[1]
     stab_df=stab_df.sort_values(['freq','coef_abs_mean'],ascending=False).reset_index(drop=True)
     stable=stab_df[stab_df['freq']>=FREQ_THRESHOLD].copy()
-    cols_out = ['feature', 'indicator', 'class_code', 'coef_abs_mean', 'freq']
-    stab_df[cols_out].to_csv(os.path.join(save_folder, f"ph_{tag}_stable_feature" + '.csv'), index=False)
-    stab_df[cols_out].sort_values('freq',ascending=False).to_csv(os.path.join(save_folder, f"ph_{tag}_all_freq" + '.csv'), index=False)
+    cols_out=['feature','indicator','class_code','coef_abs_mean','freq']
+    stab_df[cols_out].to_csv(os.path.join(save_folder,f"R_{tag}_all_freq_ungeneral"+'.csv'),index=False)
+    stable[cols_out].to_csv(os.path.join(save_folder,f"R_{tag}_stable_feature_ungeneral"+'.csv'),index=False)
+    stab_df[cols_out].sort_values('freq',ascending=False).to_csv(os.path.join(save_folder,f"R_{tag}_all_freq_ungeneral"+'.csv'),index=False)
     print(f'[{tag}]稳定危险因素：{len(stable)}/{n_features}')
-    if len(stable)>0:
-        print(stable[['indicator','class_code','coef_abs_mean','freq']].to_string(index=False))
-    return{'tag':tag,'n':n,'n_classes':n_classes,'n_features':n_features,'solver':solver,'best_c':best_c,'cv_auc':best_auc,'n_stable':len(stable)}
-print(f"\n{'=' * 60}")
-print(f'总样本：{len(ph_df)}')
-print(f'group 分布：/n{ph_df[GROUP_COL].value_counts().sort_index()}')
+    return {'tag': tag, 'n': n, 'n_features': n_features, 'best_c': best_c, 'cv_auc': best_auc,
+            'n_stable': len(stable)}
 factory_cols = [col for col in ph_df.columns if "label" in str(col)]
 print(f"factory列：{factory_cols}")
-X_cat=ph_df[factory_cols].astype(str)
-encoder=OneHotEncoder(drop='first',sparse=False,handle_unknown='ignore')
-X_all=encoder.fit_transform(X_cat)
-feature_names=encoder.get_feature_names_out(factory_cols)
+X_cat = ph_df[factory_cols].astype(str)
+encoder = OneHotEncoder(drop='first', sparse_output=False, handle_unknown='error')
+X_all= encoder.fit_transform(X_cat)
+feature_names = encoder.get_feature_names_out(factory_cols)
 print(f"One_Hot 后特征数：{X_all.shape[1]}")
 summaries=[]
+y_all= ph_df[GROUP_COL].values
+scaler=StandardScaler()
+X_all= scaler.fit_transform(X_all)
 print(f"\n{'=' * 60}")
 print("L1：test vs missing")
 print('=' * 60)
-y1=(ph_df[GROUP_COL].values==MISSING).astype(int)
+mask1=np.isin(y_all,TEST_VAL)|(y_all==MISSING)
+X1=X_all[mask1]
+y1=(np.isin(y_all,TEST_VAL)).astype(int)
+n_test=int((y1==7).sum())
 s1=run_lasso_stability(X_all,y1,feature_names,tag="L1_test vs missing",N_BOOTSTRAP=N_BOOTSTRAP,FREQ_THRESHOLD=FREQ_THRESHOLD,
                        SAMPLE_RATIO=SAMPLE_RATIO,MIN_CLASS_RATIO=MIN_CLASS_RATIO,C_GRID=C_GRID,CV_FOLDS=CV_FOLDS,
                        RANDOM_SEED=RANDOM_SEED,N_JOBS=N_JOBS)
-summaries.append(s1)
+if s1 is not None:
+    summaries.append(s1)
 gc.collect()
 print(f"\n{'=' * 60}")
-print("第2层：groups")
+print("L2：normal vs abnormal")
 print('=' * 60)
-mask_measured=ph_df[GROUP_COL].isin(MEASURED_VAL).values
-X2 = X_all[mask_measured]
-y2= ph_df[GROUP_COL].values[mask_measured]
-print(f"第二层样本：{len(y2)}")
-print(f'类别分布：\n{pd.Series(y2).value_counts().sort_index()}')
-s2=run_lasso_stability(X2,y2,feature_names,tag='L2_groups',N_BOOTSTRAP=N_BOOTSTRAP,FREQ_THRESHOLD=FREQ_THRESHOLD,
+for abn in ABNORMAL_VAL:
+    mask2=(y_all==NORMAL_VAL)|(y_all==abn)
+    X2=X_all[mask2]
+    y2=(y_all[mask2]==abn).astype(int)
+    n_normal=int((y2==0).sum())
+    s2=run_lasso_stability(X2,y2,feature_names,tag=f'L2_0vs{abn}',N_BOOTSTRAP=N_BOOTSTRAP,FREQ_THRESHOLD=FREQ_THRESHOLD,
                        SAMPLE_RATIO=SAMPLE_RATIO,MIN_CLASS_RATIO=MIN_CLASS_RATIO,C_GRID=C_GRID,CV_FOLDS=CV_FOLDS,
                        RANDOM_SEED=RANDOM_SEED,N_JOBS=N_JOBS)
-summaries.append(s2)
+    if s2 is not None:
+        summaries.append(s2)
+    gc.collect()
 pd.DataFrame(summaries).to_csv(os.path.join(save_folder,f"ph_summary"+'.csv'),index=False)
-print(f"文件已保存")
