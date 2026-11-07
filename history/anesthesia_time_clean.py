@@ -5,6 +5,7 @@
 
 import pandas as pd
 from pathlib import Path
+#手术表格，主要记录患者的基本信息（性别，年龄、身高、体重等），入院时间，麻醉开始时间，麻醉结束时间，出院时间
 operations_path=Path(r"C:\Users\黄尧\Desktop\anesthesia  predictionmodels\anesthesia groups（operating）\operations.csv")
 operations_df=pd.read_csv(operations_path)
 # 把没有麻醉开始和结束时间的数据去除（anstart_time:麻醉开始时间，anend_time：麻醉结束时间）
@@ -25,7 +26,7 @@ anesthesia_time_df_sorted=anesthesia_time_df.sort_values(["subject_id","anstart_
 for id,group in anesthesia_time_df_sorted.groupby("subject_id"):
     if len(group)<2:
         continue
-    overlap_cluster=[] #记录麻醉时间段重叠的行（包括op_id,subjec_id,anstart_time,anend_time)
+    overlap_cluster=[] # 记录麻醉时间段重叠的行（包括op_id,subject_id,anstart_time,anend_time）
     current_cluster=[group.index[0]]
     max_end=group.iloc[0]["anend_time"]
     for i in range(1,len(group)):
