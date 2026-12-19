@@ -22,7 +22,7 @@ check_cols=["admission_time","discharge_time","orin_time","orout_time","anstart_
 # 如果其中有一个数据空缺，对该条手术记录进行删除
 operations_clean_step01_df=operations_df.dropna(subset=check_cols,how="any")
 print(f"文件经过第一步清洗，有{len(operations_clean_step01_df)}条数据")
-# 时间逻辑排查条件（入院时间<入手术室时间<=麻醉开始时间<=麻醉结束时间<出手术室时间<出院时间）
+# 时间逻辑排查条件（入院时间<=入手术室时间<=麻醉开始时间<=麻醉结束时间<=出手术室时间<=出院时间）
 time_filter_mask=((operations_clean_step01_df["admission_time"]<operations_clean_step01_df["discharge_time"])&
                   (operations_clean_step01_df["orin_time"]<operations_clean_step01_df["orout_time"])&
                   (operations_clean_step01_df["anstart_time"]<operations_clean_step01_df["anend_time"])&
