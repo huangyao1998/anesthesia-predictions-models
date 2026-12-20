@@ -8,7 +8,7 @@ base_dir=Path(__file__).resolve().parents[2]
 # 对麻醉时间段内数据进行去重
 def duplicates_data(df,name,path):
     """
-    # 判断是否有重复数据
+    # 判断是否存在重复数据
     # 重复数据进行去重，保存
     :param df: 进行去重的数据文件
     :param name: 进行去重的数据文件的名称
