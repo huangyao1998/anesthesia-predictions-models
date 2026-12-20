@@ -39,18 +39,17 @@ def agg_for_smooth(df,name):
     """
     将时间转化为数字后，计算出相较于结束检测时间的相对时间
     利用相对时间算出每个检测项目位于监测结束时间前的第几个1小时区间
-    分组取平均值在
+    分组取平均值
     """
     df=df.reset_index(drop=True)
-    df["chart_time"]=pd.to_numeric(df["chart_time"])###将检测时间格式转化为数字
-    df["end_time"]=pd.to_numeric(df["end_time"])###将最后的检测截止时间格式转化为数字
-    df["rel_time"] = df["end_time"] - df["chart_time"]###计算出每个检测时间相对于截止时间的相对时间
-    df["hour_bucket"] = df["rel_time"] // 60###聚合时间窗口为60min
-    df = df.groupby(["op_id", "hour_bucket"])[f"{name}"].mean().reset_index()###对平滑后的值进行聚合
+    df["chart_time"]=pd.to_numeric(df["chart_time"])
+    df["end_time"]=pd.to_numeric(df["end_time"])
+    df["rel_time"] = df["end_time"] - df["chart_time"]
+    df["hour_bucket"] = df["rel_time"] // 60
+    df = df.groupby(["op_id", "hour_bucket"])[f"{name}"].mean().reset_index()
     df["time"] = df["hour_bucket"] * 60
     df=df[["op_id","time",f"{name}"]].copy()
-    return df###恢复时间
-    ###重命名计算后的值为avg_value
+    return df
 
 
 
