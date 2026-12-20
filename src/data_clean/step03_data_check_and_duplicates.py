@@ -71,6 +71,7 @@ def check_chart_time_before_operate(df,name,path):
     print(f"{name} has {len(right_df)} right rows,{len(error_row)} error rows")
     new_name=name.replace("03","04")
     right_df.to_csv(path/f"{new_name}_clean.csv",encoding="utf-8",index=False)
+#调包程序存储文件
 path=base_dir/"temp_data"/"temp_clean_data"
 path.mkdir(parents=True,exist_ok=True)
 for file_path in base_dir.glob("temp_data/temp_clean_data/*02*.csv"):
