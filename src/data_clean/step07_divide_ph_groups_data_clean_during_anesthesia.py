@@ -1,6 +1,6 @@
 """
 术中血气分组前数据清理模块
-对术中血压在分组前对不合理数据（比如动脉穿刺前的0记录段，体位变换导致血压错误的记录）进行处理
+对术中血气不合理数据（缺失，记录错误等）进行处理
 注：paco2：二氧化碳分压，hco3：碳酸氢根，ph：酸碱度
 """
 import pandas as pd
@@ -10,20 +10,21 @@ import numpy as np
 import warnings
 warnings.filterwarnings("ignore",category=FutureWarning)
 base_dir=Path(__file__).resolve().parents[2]
-labs_during_anesthesia_path=base_dir/"temp_data/temp_clean_data/04_labs_during_anesthesia_time_dup_clean.csv"###建立读取路径
+labs_during_anesthesia_path=base_dir/"temp_data/temp_clean_data/04_labs_during_anesthesia_time_dup_clean.csv"
 clean_save_dir=base_dir/"temp_data/temp_clean_data"
 temp_ph_groups_save_dir=base_dir/"temp_data/temp_divide_group/temp_PH_groups"
 # 提取麻醉期间的血气分析数据
 labs_during_anesthesia_df=pd.read_csv(labs_during_anesthesia_path)
-labs_during_anesthesia_df["op_id"]=labs_during_anesthesia_df["op_id"].astype(int)###将术中监测数据文件的op_id格式统一化
+labs_during_anesthesia_df["op_id"]=labs_during_anesthesia_df["op_id"].astype(int)
 paco2_labs_during_anesthesia_df=labs_during_anesthesia_df[labs_during_anesthesia_df["item_name"]=="paco2"]
-paco2_labs_during_anesthesia_df=paco2_labs_during_anesthesia_df[["op_id","chart_time","value"]].rename(columns={"value":"paco2"})###提取术中的paco2数据
+paco2_labs_during_anesthesia_df=paco2_labs_during_anesthesia_df[["op_id","chart_time","value"]].rename(columns={"value":"paco2"})
 hco3_labs_during_anesthesia_df=labs_during_anesthesia_df[labs_during_anesthesia_df["item_name"]=="hco3"]
 hco3_labs_during_anesthesia_df=hco3_labs_during_anesthesia_df[["op_id","chart_time","value"]].rename(columns={"value":"hco3"})
-ph_labs_during_anesthesia_df=labs_during_anesthesia_df[labs_during_anesthesia_df["item_name"]=="ph"]###提取术中的hco3数据
+ph_labs_during_anesthesia_df=labs_during_anesthesia_df[labs_during_anesthesia_df["item_name"]=="ph"]
 ph_labs_during_anesthesia_df=ph_labs_during_anesthesia_df[["op_id","chart_time","value"]].rename(columns={"value":"ph"})
 dfs=[ph_labs_during_anesthesia_df,paco2_labs_during_anesthesia_df,hco3_labs_during_anesthesia_df]
-# 合并表格后进行计算，采用都有才保留的合并方式，因为血气的计算需要3个值共同作用，缺一个就无法验证是否正确，删除确保数据真实性，同时查看极值是否在生理极限范围内
+# 合并表格后进行计算，采用都有才保留的合并方式，因为血气的计算需要3个值共同作用，缺一个就无法验证是否正确，为确保数据真实性，
+# 若有一个缺失删除整行，同时查看极值是否在生理极限范围内
 acid_base_during_anesthesia_df=reduce(lambda left,right:pd.merge(left,right,on=["op_id","chart_time"],how="inner"),dfs)
 print(f"paco2,最大值：{acid_base_during_anesthesia_df["paco2"].max()},最小值：{acid_base_during_anesthesia_df["paco2"].min()}")
 print(f"hco3,最大值：{acid_base_during_anesthesia_df["hco3"].max()},最小值：{acid_base_during_anesthesia_df["hco3"].min()}")
