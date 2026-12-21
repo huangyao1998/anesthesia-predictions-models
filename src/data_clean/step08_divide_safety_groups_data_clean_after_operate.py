@@ -2,10 +2,9 @@
 术后安全分组前数据清理模块
 对术后安全分组不合理数据进行处理，并对分组规则是否正确进行验证
 注：crrt:肾透析，ecmo：体外膜肺氧合，iabp:主动脉球囊反博，vent：呼吸机，icuin_time:入icu时间，icuout_time:出icu时间，hr：心率，
-orout_time:出手术室时间，discharge_time:出院时间，inhosp_death_time:院内死亡时间，nibp_sbp：无创收缩压，rr：呼吸
+orout_time:出手术室时间，discharge_time:出院时间，inhosp_death_time:院内死亡时间，nibp_sbp：无创收缩压，rr：呼吸，op_id：手术编号
 将术中使用crrt，ecmo，iabp，vent及术后入icu和术后院内死亡的患者纳入术后高危组，其它归为安全组，同时通过MEWS(改良早期预警评分，用于临床中快速判断患者病情危重程度，计算
 患者术后体温、呼吸，收缩压，心率总分进行判断，小于等于3分安全，大于等于3分危险）对术后安全组的可信度进行验证
-##
 """
 import pandas as pd
 from pathlib import Path
@@ -134,7 +133,7 @@ mews_after_operate[["hr_label","rr_label","nibp_sbp_label","bt_label"]]=mews_aft
 after_na=mews_after_operate[["hr_label","rr_label","nibp_sbp_label","bt_label"]].isna().sum()
 print("填充后空缺：\n",after_na)
 print("mews_after_operate已合并,缺失值已填充")
-# 计算MEWS评分总分，当患者3天内只要有一次评分超过3分就纳入不安全组（验证用），安全组（验证用）则需要该患者所有评分均小于3分
+# 计算MEWS评分总分，当患者3天内只要有一次评分超过3分就纳入不安全组（验证用），安全组（验证用）则需要该患者所有评分均小于或等于3分
 for col in ["bt_label","rr_label","hr_label","nibp_sbp_label"]:
     mews_after_operate["total_label"]=mews_after_operate["bt_label"]+mews_after_operate["rr_label"]+mews_after_operate["hr_label"]+mews_after_operate["nibp_sbp_label"]
     mews_after_operate=mews_after_operate[["op_id","time","bt_label","rr_label","hr_label","nibp_sbp_label","total_label"]]
