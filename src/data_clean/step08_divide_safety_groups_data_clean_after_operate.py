@@ -1,6 +1,6 @@
 """
 术后安全分组前数据清理模块
-对术后安全分组不合理数据进行处理
+对术后安全分组不合理数据进行处理，并对分组规则是否正确进行验证
 注：crrt:肾透析，ecmo：体外膜肺氧合，iabp:主动脉球囊反博，vent：呼吸机，icuin_time:入icu时间，icuout_time:出icu时间，hr：心率，
 orout_time:出手术室时间，discharge_time:出院时间，inhosp_death_time:院内死亡时间，nibp_sbp：无创收缩压，rr：呼吸
 将术中使用crrt，ecmo，iabp，vent及术后入icu和术后院内死亡的患者纳入术后高危组，其它归为安全组，同时通过MEWS(改良早期预警评分，用于临床中快速判断患者病情危重程度，计算
