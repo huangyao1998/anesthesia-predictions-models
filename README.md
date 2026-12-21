@@ -92,6 +92,7 @@
 - **step2**：不存在以上情况的均归为安全组
 - **step3**：对安全组用MEWS评分进行验证（改良早期预警评分，用于临床中快速判断患者病情危重程度，计算患者术后体温、呼吸，收缩压，心率总分进行判断，小于等于3分安全，大于等于3分危险）
 - **step4**：画条形图来验证MEWS评分为安全在安全组中的占比，MEWS评分不安全在安全组中的占比（safe:安全组, mews_safe_verf：mews评分安全组，mews_unsafe_verf：mews评分不安全组）
+<img width="1000" height="600" alt="image" src="https://github.com/user-attachments/assets/10b65b80-1e3f-4e49-b95b-b5b351d777ce" />
 
 
 
