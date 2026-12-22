@@ -37,33 +37,20 @@ acid_base_during_anesthesia_ph_error_df=acid_base_during_anesthesia_df[acid_base
 print("因ph与计算结果不符删除条数:")
 print(len(acid_base_during_anesthesia_ph_error_df))
 acid_base_during_anesthesia_no_error_df=acid_base_during_anesthesia_df[acid_base_during_anesthesia_df["tag"]!=False].copy()
-# 排除检测错误的数据，若检测结果与术中情况不吻合，在浏览完结果后通常行二次检测，若结果可信则不会再非常短期的时间行二次检查，通常二次检测要在到达药物起作用时间后，
-# 所以以10分钟为界限，当10分钟内有多次血气检测时保留检测最后一条
-acid_base_during_anesthesia_no_error_df.to_csv(clean_save_dir/"07_acid_base_during_anesthesia_no_error.csv",index=False)
-print(f"文件已保存,有{len(acid_base_during_anesthesia_no_error_df)}条")
+# 血气只需每台手术的第一条，因为若正常则不会复测，若不正常处理后才会出现重复测量，该数据用于分组患者术中会出现的血气情况，故其余不用
+# 但需排除检测错误的数据，若检测结果与术中情况不吻合，在浏览完结果后通常行二次检测，若结果可信则不会再非常短期的时间行二次检查，所以以10分钟为界限，当10分钟内有多次血气检测时保留检测最后一条
+acid_base_during_anesthesia_no_error_df=acid_base_during_anesthesia_no_error_df.sort_values(["op_id","chart_time"]).reset_index(drop=True)
 def acid_base_row_choice(g):
     """
     当整个手术过程在只有一条时保留，
     若多条，将第一条的时间设置为起始点，检查10分钟内的条数，若只有1条该条保留，若有其它保留最后1条
     更新起始条索引
     """
-    g=g.sort_values("chart_time").reset_index(drop=True)
     if len(g)==1:
         return g
-    selected_rows=[]
-    start_id=0
-    n=len(g)
-    while start_id<n:
-        first_time=g.loc[start_id,"chart_time"]
-        mask=(g["chart_time"]-first_time)<=10
-        rows=g.index[start_id:][mask[start_id:]]
-        if len(rows)==1:
-            last_row=start_id
-        else:
-            last_row=rows[-1]
-        selected_rows.append(last_row)
-        start_id = last_row + 1
-    return g.loc[selected_rows]
+    first_time=g["chart_time"].iloc[0]
+    within=g[g["chart_time"]-first_time<=10]
+    return within.iloc[[-1]]
 acid_base_during_anesthesia_clean_df=(acid_base_during_anesthesia_no_error_df.groupby("op_id",group_keys=False).
                                       apply(acid_base_row_choice,include_groups=True).reset_index(drop=True))
 acid_base_during_anesthesia_clean_df.to_csv(clean_save_dir/"07_acid_base_during_anesthesia_clean.csv",index=False)
