@@ -32,7 +32,14 @@
 **目的**：负责对麻醉期间的数据（术中实验室检验数据，术中手术室数据，术中药物数据）是否重复和是否在麻醉时间段内进行核实。
 
 ---
-### 4.'step04_data_smooth_and_agg.py'
+### 4.'step04_building_data_dictionaries'
+
+**模块功能**：生成各时间段内数据目录模块
+
+**目的**：负责提取各期间的实验室检查数据、手术室数据及药物数据的具体项目组成目录（注：获取中文名称的总表为之前整理数据时人工整理，无代码，以放入results文件夹）
+
+---
+### 5.'step05_data_smooth_and_agg.py'
 **模块功能**：平滑、聚合模块供之后数据调包使用;
 
 **1.平滑**：
@@ -46,7 +53,7 @@
   - 逻辑：将时间转化为数字后，计算出相较于结束检测时间的相对时间，利用相对时间算出每个检测项目位于监测结束时间前的第几个1小时区间，分组取平均值。
 
 ---
-### 5.'step05_anesthesia_smooth_and_agg.py'
+### 6.'step06_anesthesia_smooth_and_agg.py'
   
 **模块功能**：根据麻醉方式确定术中是否存在自主呼吸模块
   
@@ -55,7 +62,7 @@
 **流程**：General：全身麻醉（自主呼吸可有可无），Neuraxial：神经阻滞，保留自主呼吸,MAC：监护麻醉,保留自主呼吸，Regional：局部麻醉，保留自主呼吸，spo2：氧饱无论何种麻醉方式均需监测，etco2:呼吸末二氧化碳，若有表示使用呼吸机无自主呼吸。因全身麻醉，自主呼吸可有可无，故取出根据术中监测夏木木根据是否有呼吸末二氧化碳判断是否存在自主呼吸，若麻醉方式为神经阻滞，监护麻醉，局部麻醉，则直接判断为有自主呼吸
 
 ---
-### 6.'step06_divide_mbp_groups_data_clean_during_anesthesia.py'
+### 7.'step07_divide_mbp_groups_data_clean_during_anesthesia.py'
 
 **模块功能**：术中血压分组前数据清理模块
 
@@ -68,7 +75,7 @@
 - **step4**：用保峰平滑函数对术中血压进行平缓，并再次检查术中血压极值确保在生理范围内
 
 ---
-### 7.'step07_mbp_divide_groups_during_anesthesia.py'
+### 8.'step08_mbp_divide_groups_during_anesthesia.py'
 
 **模块功能**：术中血压分组即分组规则核查模块
 
@@ -87,7 +94,7 @@
   <img width="1000" height="600" alt="image" src="https://github.com/user-attachments/assets/a924bdbf-c8f1-46f6-aefb-d0bb7b695d40" />
 
 ---
-### 8.'step08_divide_ph_groups_data_clean_during_anesthesia.py'
+### 9.'step09_divide_ph_groups_data_clean_during_anesthesia.py'
 
 **模块功能**：术中血气分组前数据清理模块
 
@@ -100,7 +107,7 @@
 - **step4**：排除检测错误的数据，若检测结果与术中情况不吻合，在医生浏览完结果后通常行二次检测，若结果可信则不会再非常短期的时间行二次检查，通常二次检测要在到达药物起作用时间后， 所以以10分钟为界限，当10分钟内有多次血气检测时保留检测最后一条
 
 ---
-### 9.'step09_ph_divide_groups_during_anesthesia.py'
+### 10.'step10_ph_divide_groups_during_anesthesia.py'
 
 **模块功能**：术中血气分组模块
 
@@ -112,7 +119,7 @@
 - **step3**：检查分支后数据量和分组前是否匹配
 
 ---
-### 10.'step10_divide_R_groups_data_clean_during_anesthesia.py'
+### 11.'step11_divide_R_groups_data_clean_during_anesthesia.py'
 
 **模块功能**：术中呼吸分组前数据清理模块
 
@@ -123,7 +130,7 @@
 - **step2**：提取麻醉方式为有无自主呼吸的麻醉期间数据，无自主呼吸需要血氧饱和度和呼吸末二氧化碳（1.检查血氧饱和度数据并删除缺失值，检查极值，进行保留峰值平滑并再次查看极值；2.检查呼吸末二氧化碳数据并删除缺失值，检查极值，极值超出生理极限故进行下一步处理，将呼末小于10的数据提取出来进行人工检查，通过观察大部分位于手术记录初期前成段分布，因为插管准备阶段及初始的不稳定记录的呼吸末二氧化碳波形，故用正常段落的呼吸末二氧化碳平均值进行填充，进行保留峰值平滑并再次查看极值）
 
 ---
-### 11.'step11_respiratory_divide_groups_base_antype_during_anesthesia.py'
+### 12.'step12_respiratory_divide_groups_base_antype_during_anesthesia.py'
 
 **模块功能**：术中呼吸分组（基于麻醉方式）模块
 
@@ -135,7 +142,7 @@
 
 ---
 
-### 12.'step12_divide_safety_groups_data_clean_after_operate.py'
+### 13.'step13_divide_safety_groups_data_clean_after_operate.py'
 
 **模块功能**：术后安全分组前数据清理模块
 
