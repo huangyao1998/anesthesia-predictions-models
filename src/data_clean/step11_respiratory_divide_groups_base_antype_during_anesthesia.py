@@ -1,5 +1,11 @@
+"""
+术中血气分组模块
+目的：将术中血压按照分组规则分组
+"""
 import pandas as pd
 from pathlib import Path
+import warnings
+warnings.filterwarnings("ignore",category=FutureWarning)
 base_dir=Path(__file__).resolve().parents[2]
 have_R_path=base_dir/"temp_data/temp_clean_data/06_have_R_smooth.csv"
 no_R_path=base_dir/"temp_data/temp_clean_data/06_no_R_smooth.csv"
@@ -15,8 +21,13 @@ print("no_R_op_id rows number：")
 print(no_R_op_id_number)
 save_folder=base_dir/"temp_data/temp_divide_group/temp_R_groups"
 save_folder.mkdir(parents=True,exist_ok=True)
-def get_have_R_groups_label(x):####获取分组标签
-    spo2_ok = (x > 95).all() ###筛选条件一：在一场手术中，平均动脉压是否有至少一个记录不在正常范围内
+def get_have_R_groups_label(x):
+    """
+    有自主呼吸分组规则：
+    1.若该手术记录中血氧饱和度高全部高于95定义为正常
+    2.若该手术记录中血氧饱和度只要有1条记录小于等于95定义为不正常
+    """
+    spo2_ok = (x > 95).all()
     if spo2_ok:
         return "normal"
     else:
@@ -31,11 +42,18 @@ have_R_unnormal_df=have_R_unnormal[["op_id"]].drop_duplicates(subset=["op_id"],k
 have_R_unnormal_df.to_csv(save_folder/"02_have_R_unnormal.csv",index=False)
 print(f"have_R_unnormal.csv已保存,共{len(have_R_unnormal_df)}rows")
 have_R_total_op_id_number=len(have_R_normal_df)+len(have_R_unnormal_df)
+# 检查分组后数据量是否匹配
 if have_R_total_op_id_number==have_R_op_id_number:
     print("数据量匹配")
 else:
     print("数据量不匹配")
 def get_no_R_groups_label(group_df):
+    """
+    无自主呼吸分组规则：
+    1.若该手术记录中血氧饱和度高全部高于95且呼吸末二氧化碳在30-45范围内定义为正常
+    2.若该手术记录中血氧饱和度只要有1条记录小于等于95定义为不正常
+    3.若该手术记录中血氧饱和度高于95但呼吸末二氧化碳不在30-45范围内定义为注意呼吸末二氧化碳（该不定义为不正常是因为其风险程度小于氧饱下降）
+    """
     x=group_df["spo2_smooth"]
     y=group_df["etco2_smooth"]
     etco2_cond_low=((y<30).astype(int).rolling(window=3).sum()==3).any()
@@ -64,6 +82,7 @@ no_R_etco2_attention_df=no_R_etco2_attention[["op_id"]].drop_duplicates(subset=[
 no_R_etco2_attention_df.to_csv(save_folder/"02_no_R_etco2_attention.csv",index=False)
 print(f"02_no_R_etco2_attention.csv已保存,共{len(no_R_etco2_attention_df)}rows")
 no_R_total_op_id_number=len(no_R_normal_df)+len(no_R_unnormal_df)+len(no_R_etco2_attention_df)
+# 检查分组后数据量是否匹配
 if no_R_total_op_id_number==no_R_op_id_number:
     print("数据量匹配")
 else:
