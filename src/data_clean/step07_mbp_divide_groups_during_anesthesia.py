@@ -1,24 +1,34 @@
+"""
+术中血压分组模块
+目的：将平均动脉压血压按照分组规则分组
+"""
 import pandas as pd
 from pathlib import Path
 import matplotlib.pyplot as plt
-base_dir=Path(__file__).resolve().parents[2]###建立读取文件的路径
+base_dir=Path(__file__).resolve().parents[2]
 mbp_group_save_folder=base_dir/"temp_data/temp_divide_group/temp_mbp_groups"
-mbp_group_save_folder.mkdir(parents=True,exist_ok=True)###建立存储文件的路径
-mbp_during_anesthesia_smooth_path=base_dir/"temp_data/temp_clean_data/05_mbp_during_anesthesia_smooth.csv"###读取术中监测数据文件路径
-mbp_during_anesthesia_smooth_df=pd.read_csv(mbp_during_anesthesia_smooth_path)###读取术中检测数据文件                                                              ,ascending=False).drop_duplicates(subset=["op_id","chart_time"],keep="first")
+mbp_group_save_folder.mkdir(parents=True,exist_ok=True)
+mbp_during_anesthesia_smooth_path=base_dir/"temp_data/temp_clean_data/05_mbp_during_anesthesia_smooth.csv"
+# 检查有多少条记录方便和之后分组后总数核对
+mbp_during_anesthesia_smooth_df=pd.read_csv(mbp_during_anesthesia_smooth_path)
 op_id=mbp_during_anesthesia_smooth_df['op_id'].unique()
 print("op_id rows number：")
-print(len(op_id))###排序，将有创动脉压排在无创动脉压之前，若同一手术在同一时间下二者兼有，保留有创动脉压
-print(f"平均动脉压最小值：{mbp_during_anesthesia_smooth_df["value_smooth"].min()}")
-print(f"平均动脉压最大值：{mbp_during_anesthesia_smooth_df["value_smooth"].max()}")
-def get_mbp_groups_label(x):###定义一个函数用于在循环这样子目录下进行分组
+print(len(op_id))
+def get_mbp_groups_label(x):
+    """
+    分组规则：
+    1.若该手术记录中出现平均动脉压高于110和平均动脉压小于60归为mbp_bad_mix
+    2.若该手术记录中只出现平均动脉压高于110归为mbp_bad_up
+    3.若该手术记录中只出现平均动脉压低于60归为mbp_bad_down
+    4.若该手术记录中平均动脉压均正常归为normal
+    """
     mbp_bad_down=(x<60).any()
-    mbp_bad_up=(x>110).any()###筛选条件一：在一场手术中，平均动脉压是否有至少一个记录不在正常范围内
+    mbp_bad_up=(x>110).any()
     if mbp_bad_down:
         if mbp_bad_up:
             return "mbp_bad_mix"
         else:
-            return "mbp_bad_down"###如果不在，打上标签平均动脉压差组
+            return "mbp_bad_down"
     if mbp_bad_up:
         return "mbp_bad_up"
     else:
@@ -41,33 +51,41 @@ print(f"01_mbp_bad_mix.csv以保存，共{len(mbp_bad_mix_df)}rows")
 mbp_normal_df=mbp_normal_df[["op_id"]].drop_duplicates(subset=["op_id"],keep="first")
 mbp_normal_df.to_csv(mbp_group_save_folder/"01_mbp_normal.csv",index=False)
 print(f"01_mbp_normal.csv以保存，共{len(mbp_normal_df)}rows")
+# 判断分组后的手术记录条数和分组前的手术记录条数是否匹配
 mbp_total_op_id_number=len(mbp_bad_down_df)+len(mbp_bad_up_df)+len(mbp_bad_mix_df)+len(mbp_normal_df)
 if mbp_total_op_id_number==len(op_id):
     print("数据量匹配")
 else:
     print("数据量不匹配")
-vitals_operating_path = base_dir / "temp_data/temp_clean_data/04_vitals_during_anesthesia_time_dup_clean.csv"  ###读取术中监测数据文件路径
+# 提取术中进行过升压处理和降压处理的手术记录核查术中血压分组是否成立
+vitals_operating_path = base_dir / "temp_data/temp_clean_data/04_vitals_during_anesthesia_time_dup_clean.csv"
 vitals_operating_df = pd.read_csv(vitals_operating_path)
-vitals_operating_df=vitals_operating_df[vitals_operating_df["op_id"].isin(op_id)]###排序，
-###排序，将有
-###将术中监测数据文件的op_id格式统一化
+vitals_operating_df=vitals_operating_df[vitals_operating_df["op_id"].isin(op_id)]
 medications_operating_path=base_dir/"temp_data"/"temp_clean_data"/"04_medications_during_anesthesia_time_dup_clean.csv"
-medications_operating_df=pd.read_csv(medications_operating_path)###读取药物文件
-medications_operating_df["op_id"]=medications_operating_df["op_id"].astype(int)###将术中监测数据文件的op_id格式统一化
+medications_operating_df=pd.read_csv(medications_operating_path)
+medications_operating_df["op_id"]=medications_operating_df["op_id"].astype(int)
 medications_operating_df=medications_operating_df[medications_operating_df["op_id"].isin(op_id)]
 medications_operating_df=medications_operating_df[["op_id","subject_id","drug_name","chart_time"]].copy()
-###筛选出术中监测表格使用升压或者降压药物的记录
 vitals_operating_df=vitals_operating_df.rename(columns={"item_name":"deal_name"})
 medications_operating_df=medications_operating_df.rename(columns={"drug_name":"deal_name"})
 deal_df=pd.concat([vitals_operating_df,medications_operating_df],ignore_index=True)
+# 降压处理集合
 deal_to_down=["ntgi","nicardipine","labetalol","milrinone","nimodipine","s-amlodipine","verapamil","diltiazem","amlodipine","nebivolol",
                           "telmisartan","losartan potassium","nitroglycerin","carvedilol","irbesartan","naftopidil","isosorbide dinitrate","valsartan",
                           "bisoprolol","cilnidipine","candesartan cilexitil","propranolol","esmolol","ramipril","nifedipine","perindopril arginine","metoprolol"]
+# 升压处理集合
 deal_to_up=["dopai","dobui","nepi","epii","eph","phe","epi","vaso","epinephrine","norepinephrine","phenylephrine",
                    "vasopressin","dopamine","dobutamine","midodrine","ephedrine","isoproterenol"]
-def get_vitals_deal_label(x):###定义一个函数对术中处理表中使用药物的op_id进行分组
+def get_vitals_deal_label(x):
+    """
+    分组规则
+    1.若该手术记录中出现升压记录和降压记录，归为mix_bp
+    2.若该手术记录中只有升压而无降压记录，归为up_bp
+    3.若该手术记录中只有降压而无升压记录，归为down_bp
+    4.若该手术记录中无降压和升压记录，归为正常
+    """
     down_bp=((x.isin(deal_to_down))).any()
-    up_bp=((x.isin(deal_to_up))).any()###设置条件一:如果该op_id只使用过降压药
+    up_bp=((x.isin(deal_to_up))).any()
     if down_bp and up_bp:
         return "mix_bp"
     elif up_bp and not down_bp:
@@ -75,13 +93,14 @@ def get_vitals_deal_label(x):###定义一个函数对术中处理表中使用药
     elif down_bp and not up_bp:
         return "down_bp"
     else:
-        return "normal_bp"###打上升压药物标签,余下药物混合使用的op_id打上混合处理血压标签
-deal_df["vitals_deal_label"]=deal_df.groupby("op_id")["deal_name"].transform(get_vitals_deal_label)###将术中处理表按照op_id分组后，并重命名cycle_vitals_deal_label列用于存储分组标签
-down_bp_df=deal_df[deal_df["vitals_deal_label"]=="down_bp"].drop("vitals_deal_label",axis=1)###按照标签拆分文件
-up_bp_df=deal_df[deal_df["vitals_deal_label"]=="up_bp"].drop("vitals_deal_label",axis=1)###按照标签拆分文件
-mix_bp_df=deal_df[deal_df["vitals_deal_label"]=="mix_bp"].drop("vitals_deal_label",axis=1)###按照标签拆分文件
+        return "normal_bp"
+#按照标签拆分文件并去重
+deal_df["vitals_deal_label"]=deal_df.groupby("op_id")["deal_name"].transform(get_vitals_deal_label)
+down_bp_df=deal_df[deal_df["vitals_deal_label"]=="down_bp"].drop("vitals_deal_label",axis=1)
+up_bp_df=deal_df[deal_df["vitals_deal_label"]=="up_bp"].drop("vitals_deal_label",axis=1)
+mix_bp_df=deal_df[deal_df["vitals_deal_label"]=="mix_bp"].drop("vitals_deal_label",axis=1)
 normal_bp_df=deal_df[deal_df["vitals_deal_label"]=="normal_bp"].drop("vitals_deal_label",axis=1)
-down_bp_df=down_bp_df.drop_duplicates(subset="op_id")###去重处理`###去重处理`
+down_bp_df=down_bp_df.drop_duplicates(subset="op_id")
 down_bp_df.to_csv(mbp_group_save_folder/f"02_deal_to_down_bp.csv",index=False)
 print(f"02_deal_to_down_bp.csv以保存，共{len(down_bp_df)}rows")
 up_bp_df=up_bp_df.drop_duplicates(subset="op_id")
@@ -93,11 +112,13 @@ print(f"02_deal_to_mix_bp以保存，共{len(mix_bp_df)}rows")
 normal_bp_df=normal_bp_df.drop_duplicates(subset="op_id")
 normal_bp_df.to_csv(mbp_group_save_folder/f"02_deal_to_normal_bp.csv",index=False)
 print(f"02_deal_to_normal_bp以保存，共{len(normal_bp_df)}rows")
+# 判断分组后的手术记录条数和分组前的手术记录条数是否匹配
 medications_op_id_number=len(down_bp_df)+len(up_bp_df)+len(mix_bp_df)+len(normal_bp_df)
 if medications_op_id_number==len(op_id):
     print("数据量匹配")
 else:
     print("数据量不匹配")
+# 通过计算核查低血压记录的有多少确实进行过升压操作，高血压记录里有多少确实进行降压操作，有高血压和低血压记录的有多少进行过这2个操作
 results=[]
 def calculation_ratio(mbp_df,deal_df,mbp_name,deal_name):
     n_mbp=len(mbp_df["op_id"])
@@ -116,6 +137,7 @@ up_name="deal_to_up"
 normal_bp_path=base_dir/"temp_data/temp_divide_group/temp_mbp_groups/02_deal_to_normal_bp.csv"
 normal_bp_df=pd.read_csv(normal_bp_path)
 normal_name="no_deal"
+# 使用条形图使计算结果更加直观
 for file_path in base_dir.glob("temp_data/temp_divide_group/temp_mbp_groups/01*.csv"):
         mbp_df=pd.read_csv(file_path)
         mbp_name=file_path.stem.replace("01_mbp_","")
