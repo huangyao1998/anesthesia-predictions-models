@@ -1,6 +1,6 @@
 """
 术中血气分组模块
-目的：将术中血压按照分组规则分组
+目的：将术中血气按照分组规则分组
 """
 import pandas as pd
 from pathlib import Path

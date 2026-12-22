@@ -1,0 +1,17 @@
+item_name,中文
+spo2,血氧饱和度
+nibp_dbp,无创舒张压
+bt,体温
+rr,呼吸频率
+hr,心率
+nibp_sbp,无创收缩压
+gcs_e,睁眼评分
+gcs_m,肢体运动反应
+fio2,氧气浓度
+vent,呼吸机
+nibp_mbp,无创平均血压
+gcs_v,语言反应
+crrt,肾透析
+iabp,主动脉球囊
+uo,尿量
+ecmo,体外膜肺氧合

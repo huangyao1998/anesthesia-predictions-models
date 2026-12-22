@@ -1,12 +1,18 @@
+"""
+术后安全分组模块
+目的:将术后分为术后不安全组和安全组，又将安全组按照术后是否使用止痛药物分为有无疼痛组，是否使用消化药物分为是否消化不良组，及是否使用循环药物分为是否循环稳定组
+"""
+
 import pandas as pd
 from pathlib import Path
-base_dir=Path(__file__).resolve().parents[2]###建立读取文件的路径
+base_dir=Path(__file__).resolve().parents[2]
 save_folder=base_dir/"temp_data/temp_divide_group/temp_safe_groups"
-save_folder.mkdir(parents=True,exist_ok=True)###建立存储文件的路径
+save_folder.mkdir(parents=True,exist_ok=True)
 results_save_folder=base_dir/"results"
 results_save_folder.mkdir(parents=True,exist_ok=True)
 ward_vitals_after_operate_path=base_dir/"temp_data/temp_clean_data/04_ward_vitals_after_operate_time_dup_clean.csv"
 ward_vitals_after_operate_df=pd.read_csv(ward_vitals_after_operate_path)
+# 将术后术后使用肾透析，体外膜肺氧合，主动脉球囊反博，呼吸机，术后入icu，院内死亡均视为术后不安全组
 ward_vitals_after_operate_unsafe_df=ward_vitals_after_operate_df[ward_vitals_after_operate_df["item_name"].isin(["crrt","ecmo","iabp","vent"])].copy()
 ward_vitals_after_operate_unsafe_group=ward_vitals_after_operate_unsafe_df[["op_id"]].drop_duplicates(subset="op_id",keep="last")
 operate_clean_path=base_dir/"temp_data/temp_clean_data/01_operations_clean.csv"
@@ -21,6 +27,7 @@ ward_vitals_after_operate_unsafe_group=pd.concat([ward_vitals_after_operate_unsa
 ward_vitals_after_operate_unsafe_group=ward_vitals_after_operate_unsafe_group.drop_duplicates()
 ward_vitals_after_operate_unsafe_group.to_csv(save_folder/"ward_vitals_after_operate_safety_unsafe_group.csv",index=False)
 print(f"术后不安全组已保存，总数：{len(ward_vitals_after_operate_unsafe_group)}")
+# 其余归类为安全组
 ward_vitals_after_operate_safe_df=ward_vitals_after_operate_df[~ward_vitals_after_operate_df["op_id"].isin(ward_vitals_after_operate_unsafe_group)].copy()
 ward_vitals_after_operate_safe_group=ward_vitals_after_operate_safe_df[["op_id"]].drop_duplicates(subset="op_id",keep="last")
 ward_vitals_after_operate_safe_group.to_csv(save_folder/"ward_vitals_after_operate_safety_safe_group.csv",index=False)
@@ -31,6 +38,7 @@ medications_after_operate_time_df["op_id"]=medications_after_operate_time_df["op
 medications_after_operate_time_df=medications_after_operate_time_df[medications_after_operate_time_df["op_id"].isin(ward_vitals_after_operate_safe_group["op_id"])].copy()
 safety_groups_medications_category_path=base_dir/"dictionaries/safety_groups_medications_category.csv"
 safety_groups_medications_category=pd.read_csv(safety_groups_medications_category_path,encoding="gbk")
+#
 group_labels=["pain","cycle","digest"]
 for group_label in group_labels:
     label_category=safety_groups_medications_category[safety_groups_medications_category["group"]==group_label]["drug_name"]
