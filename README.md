@@ -83,10 +83,10 @@
 - **step3**：先判断手术记录是否匹配，通过计算核查低血压记录的有多少确实进行过升压操作，高血压记录里有多少确实进行降压操作，有高血压和低血压记录的有多少进行过这2个操作，使用条形图使计算结果更加直观
 **图片结果说明**
 -**结论**：低血压记录中66%进行升压操作，高血压记录里65.47%进行降压操作，有高血压和低血压记录的58.15%行只升压记录，正常的有55.01%无任何处理（列举每个分组类处理最多的类）
+  <img width="1000" height="600" alt="image" src="https://github.com/user-attachments/assets/a924bdbf-c8f1-46f6-aefb-d0bb7b695d40" />
 
-
-
-### 7.'step07_divide_ph_groups_data_clean_during_anesthesia.py'
+---
+### 8.'step08_divide_ph_groups_data_clean_during_anesthesia.py'
 
 **模块功能**：术中血气分组前数据清理模块
 
