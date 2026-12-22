@@ -1,0 +1,90 @@
+drug_name,group
+palonosetron,digest
+phenylephrine,cycle
+mosapride,digest
+famotidine,digest
+pantoprazole,digest
+desmopressin acetate,cycle
+sucralfate,digest
+amlodipine,cycle
+nicardipine,cycle
+aceclofenac,pain
+lansoprazole lfdt,digest
+lansoprazole,digest
+rabeprazole,digest
+zaltoprofen,pain
+propacetamol,pain
+acetaminophen,pain
+fentanyl,pain
+oxycodone,pain
+itopride,digest
+nimodipine,cycle
+ramosetron,digest
+ranitidine,digest
+metoclopramide,digest
+ondansetron,digest
+lactulose,digest
+nizatidine,digest
+tramadol,pain
+ibuprofen,pain
+remifentanil,pain
+dexketoprofen,pain
+nalbuphine,pain
+morphine sulfate,pain
+digoxin,pain
+gabapentin,pain
+nortriptyline,pain
+acetaminophen inj,pain
+buprenorphine,pain
+ketoprofen,pain
+carbamazepine,pain
+,pain
+fenopron,pain
+pregabalin,pain
+codeine,pain
+celecoxib,pain
+morphine,pain
+hydrocodone,pain
+norepinephrine,cycle
+nitroglycerin,cycle
+esmolol,cycle
+pseudoephedrine,cycle
+atenolol,cycle
+vasopressin,cycle
+lercanidipine,cycle
+dopamine,cycle
+isosorbide mononitrate,cycle
+isosorbide dinitrate,cycle
+nifedipine,cycle
+labetalol,cycle
+labetalol,cycle
+nicorandil,cycle
+nebivolol,cycle
+dobutamine,cycle
+ephedrine,cycle
+epinephrine,cycle
+hydromorphone,cycle
+theophylline,cycle
+timolol,cycle
+betaxolol,cycle
+lacidipine,cycle
+s-amlodipine,cycle
+benidipine,cycle
+propranolol,cycle
+sotalol,cycle
+milrinone,cycle
+isoproterenol,cycle
+glyceryl trinitrate,cycle
+felodipine,cycle
+barnidipine,cycle
+manidipine,cycle
+terlipressin,cycle
+cilnidipine,cycle
+arotinolol,cycle
+metoprolol,cycle
+desmopressin,cycle
+dioctahedral smectite,digest
+omeprazole,digest
+lafutidine,digest
+ilaprazole,digest
+pelubiprofen,pain
