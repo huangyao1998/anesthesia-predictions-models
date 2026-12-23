@@ -1,3 +1,6 @@
+"""
+
+"""
 import pandas as pd
 from pathlib import Path
 import numpy as np
@@ -6,7 +9,9 @@ import matplotlib.pyplot as plt
 base_dir=Path(__file__).resolve().parents[2]
 hard_bounds={"height":(100,200),"weight":(12,300)}
 save_folder=base_dir/"temp_data/temp_clean_dangerous_factory"
-results_save_folder=base_dir/"results"
+results_save_folder=base_dir/"results"/"error_clean_pgn"
+save_folder.mkdir(parents=True,exist_ok=True)
+results_save_folder.mkdir(parents=True,exist_ok=True)
 def apply_hard_bounds(df,bounds):
     df=df.copy()
     for col ,(lo,hi) in bounds.items():
@@ -60,12 +65,12 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_fact
         df=pd.read_csv(dangerous_factory_path)
         name=dangerous_factory_path.stem
         plot_clean("height",df,results_save_folder,"after",name)
-        plot_clean("weight",df,results_save_folder,"before",name)
+        plot_clean("weight",df,results_save_folder,"after",name)
     if 'total' in dangerous_factory_path.stem and 'clean_error_value'  not in dangerous_factory_path.stem:
         df=pd.read_csv(dangerous_factory_path)
         name=dangerous_factory_path.stem
-        plot_clean("height", df, results_save_folder,"after",name)
-        plot_clean("weight", df, results_save_folder,"after",name)
+        plot_clean("height", df, results_save_folder,"before",name)
+        plot_clean("weight", df, results_save_folder,"before",name)
 
 
 
