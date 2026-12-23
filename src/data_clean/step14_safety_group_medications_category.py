@@ -1,5 +1,5 @@
 """
-术后药物模块
+术后药物分组目录模块
 目的：生成术后疼痛（pain），消化（digest），循环（cycle）目录
 """
 import pandas as pd

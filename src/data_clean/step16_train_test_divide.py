@@ -1,3 +1,8 @@
+"""
+训练集和测试集划分模块
+目的：在危险因素清洗前按照8:2划分训练集和测试集，保证测试集不会泄露到训练集同时保证补差等方法的一致性
+
+"""
 import pandas as pd
 from pathlib import Path
 from sklearn.model_selection import train_test_split
@@ -5,6 +10,9 @@ base_dir=Path(__file__).resolve().parents[2]
 save_folder=base_dir/"temp_data/temp_divide_group/temp_total_group"
 save_folder.mkdir(parents=True,exist_ok=True)
 def groups_label(dfs,name,save_folder,concat_save_folder,concat_name):
+    """
+    给每个类别（术中血压，术中血气，术中自主呼吸组，术中无自主呼吸，术后状态）的不同分组一个编号，以便之后分层8:2划分训练集和测试集
+    """
     group_counter=0
     out_dfs=[]
     for df in dfs:
@@ -14,6 +22,7 @@ def groups_label(dfs,name,save_folder,concat_save_folder,concat_name):
         out_dfs.append(df)
     groups_df=pd.concat(out_dfs)
     groups_df.to_csv(concat_save_folder / f"{concat_name}_groups.csv",index=False)
+# 术中血压各分组编号
 mbp_dfs=[]
 for mbp_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_mbp_groups/*.csv"):
     if "01_mbp" in mbp_df_path.name:
@@ -23,6 +32,7 @@ for mbp_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_mbp_groups/*
         mbp_save_folder=base_dir/"temp_data/temp_divide_group/temp_mbp_groups"
         mbp_groups=groups_label(mbp_dfs,mbp_name,mbp_save_folder,save_folder,concat_name='mbp')
 print("mbp_groups已保存")
+# 术中自主呼吸各分组编号
 have_R_dfs=[]
 for have_R_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_R_groups/*.csv"):
     if "02_have" in have_R_df_path.name:
@@ -32,6 +42,7 @@ for have_R_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_R_groups/
         have_R_save_folder=base_dir/"temp_data/temp_divide_group/temp_R_groups"
         have_R_groups=groups_label(have_R_dfs,have_R_name,have_R_save_folder,save_folder,concat_name='have_R')
 print("have_R_groups已保存")
+# 术中无自主呼吸各分组编号
 no_R_dfs=[]
 for no_R_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_R_groups/*.csv"):
     if "02_no" in no_R_df_path.name:
@@ -41,6 +52,7 @@ for no_R_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_R_groups/*.
         no_R_save_folder=base_dir/"temp_data/temp_divide_group/temp_R_groups"
         no_R_groups=groups_label(no_R_dfs,no_R_name,no_R_save_folder,save_folder,concat_name='no_R')
 print("no_R_groups已保存")
+# 术中血气各分组编号
 ph_dfs=[]
 for ph_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_ph_groups/*.csv"):
     if "ph" in ph_df_path.name:
@@ -50,6 +62,7 @@ for ph_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_ph_groups/*.c
         ph_save_folder=base_dir/"temp_data/temp_divide_group/temp_ph_groups"
         ph_groups=groups_label(ph_dfs,ph_name,ph_save_folder,save_folder,concat_name='ph')
 print("ph_groups已保存")
+# 术后安全性，是否疼痛，是否循环不稳，是否消化不良分组
 cycle_dfs=[]
 pain_dfs=[]
 digest_dfs=[]
@@ -86,6 +99,7 @@ for safe_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_safe_groups
         safe_save_folder = base_dir / "temp_data/temp_divide_group/temp_safe_groups"
         digest_groups = groups_label(digest_dfs, safe_name, safe_save_folder, save_folder, concat_name='digest')
 print("digest_groups已保存")
+# 分层8:2划分训练集和测试集
 for group_df_path in base_dir.glob(f"temp_data/temp_divide_group/temp_total_group/*.csv"):
     df = pd.read_csv(group_df_path)
     group_col = df.columns[1]
