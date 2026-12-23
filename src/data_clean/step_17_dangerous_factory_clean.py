@@ -1,3 +1,7 @@
+"""
+危险因素合并转宽表及去重模块
+目的：将各预测类别的训练集和测试集散布在lab表，ward_vitals表，operation表的术前危险因素合为一个表并去重并计算缺失比例
+"""
 import pandas as pd
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -11,6 +15,7 @@ operation_data_path=base_dir/"temp_data/temp_clean_data/01_operations_clean.csv"
 operation_data=pd.read_csv(operation_data_path)
 save_folder=base_dir/"temp_data/temp_clean_dangerous_factory"
 save_folder.mkdir(parents=True, exist_ok=True)
+# 去重，长表转宽表，operation已经是宽表且手术编号无重复不用转置及去重，只需要提取相关危险因素即可
 for groups_path in base_dir.glob("temp_data/temp_divide_group/temp_total_group/*.csv"):
     if "train" in groups_path.stem or "test" in groups_path.stem:
         df = pd.read_csv(groups_path)
@@ -36,6 +41,7 @@ for groups_path in base_dir.glob("temp_data/temp_divide_group/temp_total_group/*
         print(f"{groups_path.stem}_operation.csv已保存")
     else:
         continue
+# 将各预测类别的训练集和测试集的lab表，ward_vitals表，operation表的术前危险因素合为一个表
 df_names=["cycle_groups_train","digest_groups_train","have_R_groups_train","mbp_groups_train","no_R_groups_train",
           "pain_groups_train","ph_groups_train","safety_groups_train","cycle_groups_test","digest_groups_test",
           "have_R_groups_test","mbp_groups_test","no_R_groups_test","pain_groups_test","ph_groups_test","safety_groups_test"]
@@ -47,6 +53,7 @@ for df_name in df_names:
     total_dangerous_factory_df=reduce(lambda left,right:left.merge(right,on="op_id",how="outer"),dfs)
     total_dangerous_factory_df.to_csv(save_folder/f"{df_name}_total_dangerous_factory.csv",index=False)
     print(f"{df_name}_total_dangerous_factory.csv已保存")
+# 将各预测类别的训练集和测试集通过手术编号和组别编号合并，形成一个后续包括（手术编号（唯一编号），组别，危险因素）的大表以便后续纠错补差及建模
 merge_df_names=["cycle_groups_train","digest_groups_train","have_R_groups_train","mbp_groups_train","no_R_groups_train",
           "pain_groups_train","ph_groups_train","safety_groups_train","cycle_groups_test","digest_groups_test",
           "have_R_groups_test","mbp_groups_test","no_R_groups_test","pain_groups_test","ph_groups_test","safety_groups_test"]
@@ -60,6 +67,7 @@ for df_name in merge_df_names:
             df=df.merge(group_df,on="op_id",how="left")
             df.to_csv(save_folder/f"{dangerous_factory_path.stem}.csv",index=False)
             print(f"{dangerous_factory_path.stem}.csv已保存")
+# 计算各预测类别的缺失率
 results_save_folder=base_dir/"results"
 results_save_folder.mkdir(parents=True,exist_ok=True)
 for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
@@ -78,6 +86,7 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_fact
             merged=merged.sort_values("missing_rate")
             merged.to_csv(results_save_folder/f"{dangerous_factory_path.stem}_missing_rate.csv",index=False)
             print(f"{dangerous_factory_path.stem}_missing_rate.csv已保存")
+# 生成横向条形图以便展示查看
 plt.rcParams["font.sans-serif"]=['SimHei']
 plt.rcParams['axes.unicode_minus']=False
 for missing_rate_path in base_dir.glob("results/*.csv"):
@@ -92,7 +101,8 @@ for missing_rate_path in base_dir.glob("results/*.csv"):
             ax.legend()
             plt.tight_layout()
             plt.savefig(results_save_folder/f"{missing_rate_path.stem}.png")
-    print(f"{missing_rate_path.stem}.png已保存")
+        print(f"{missing_rate_path.stem}.png已保存")
+# 检查各危险因素的极值是否有超过生理极限的错误值
 results = []
 for df_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
     if "total" in df_path.stem:
@@ -102,9 +112,7 @@ for df_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
 results = pd.concat(results)
 results.to_csv(results_save_folder / f"dangerous_factory_max_and_min.csv", index=False)
 print("dangerous_factory_max_and_min.csv已保存")
-for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
-    if 'total' in dangerous_factory_path.stem:
-        dangerous_factory_df = pd.read_csv(dangerous_factory_path)
+
 
 
 
