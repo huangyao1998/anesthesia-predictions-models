@@ -1,6 +1,9 @@
+"""
+用于存储分类变量的对应编号模块
+注：除年龄外均编辑为分类变量，虽然寻找最佳切割点可能会获得更好的预测结果，但医学检验的结果是否正常均已有定义的范围，若采用切割点恐不符合医学数据要求
+"""
 import pandas as pd
 from pathlib import Path
-import joblib
 label_rules_df=[
     {"category":"operate_category","item":"sex","type":"categorical","value":"F","lower":None,"upper":None,
      "label":0},
@@ -486,11 +489,3 @@ base_dir=Path(__file__).resolve().parents[2]
 dict_saver_folder=base_dir/"dictionaries"
 dangerous_factory_rules_df.to_csv(dict_saver_folder / "dangerous_factory_rules.csv")
 print("dangerous_factory_rules.csv已保存")
-label_rules=pd.DataFrame(label_rules_df)
-label_rules["value"]=label_rules["value"].apply(lambda x: str(x) if pd.notna(x) and x is not None else None)
-label_rules=label_rules.to_dict("records")
-model_save_folder=base_dir/"model"
-model_save_folder.mkdir(parents=True, exist_ok=True)
-model_save_path = model_save_folder / f"label_rules.pkl"
-joblib.dump(label_rules,model_save_path)
-print( f"label_rules.pkl已保存")
