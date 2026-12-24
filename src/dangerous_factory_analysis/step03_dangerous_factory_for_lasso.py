@@ -1,3 +1,6 @@
+"""
+lasso筛选危险模块
+"""
 import pandas as pd
 import numpy as np
 import os
@@ -7,6 +10,8 @@ from sklearn.model_selection import StratifiedKFold,cross_val_score
 from joblib import Parallel,delayed
 from pathlib import Path
 from tqdm import tqdm
+import warnings
+warnings.filterwarnings("ignore",category=FutureWarning)
 base_dir=Path(__file__).resolve().parents[2]
 save_folder=base_dir/"temp_data/temp_dangerous_factory_anaylisis"
 os.makedirs(save_folder,exist_ok=True)
@@ -14,6 +19,9 @@ results_save_folder=base_dir/"results"
 os.makedirs(results_save_folder,exist_ok=True)
 def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_RATIO,MIN_CLASS_RATIO,
                         C_GRID,CV_FOLDS,RANDOM_SEED,N_JOBS):
+    """
+    对每个组别的样本量进行统计，若样本量小于总数的0.1全抽，若大于则每次抽取该样本的0.8
+    """
     n = len(y)
     n_features = X.shape[1]
     class_counts = pd.Series(y).value_counts().sort_index()
@@ -28,8 +36,9 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
             full_draw_classes.append(c)
         else:
             n_sub_by_class[c] = int(n_c * SAMPLE_RATIO)
-        cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_SEED)
-        best_c, best_auc = None, -np.inf
+    # 选取最佳AUC下的惩罚系数
+    cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_SEED)
+    best_c, best_auc = None, -np.inf
     for C in tqdm(C_GRID, desc=f"{tag}选C"):
          clf=LogisticRegression(penalty='l1',solver='liblinear',C=C,max_iter=20000,
                                random_state=RANDOM_SEED,n_jobs=N_JOBS,class_weight='balanced')
@@ -37,11 +46,15 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
          if auc>best_auc:
             best_auc,best_c=auc,C
     print(f"\nbest C:{best_c:.4f}  CV AUC:{best_auc:.4f}")
+    # 计算一次全量样本危险因素的权重系数
     base_clf=LogisticRegression(penalty='l1',solver='liblinear',C=best_c,multi_class='ovr',max_iter=20000,
-                                random_state=RANDOM_SEED, n_jobs=-1, class_weight='balanced')
+                                random_state=RANDOM_SEED, n_jobs=1, class_weight='balanced')
     base_clf.fit(X,y)
     coef_abs=np.abs(base_clf.coef_).mean(axis=0)
     def one_boot(seed):
+        """
+        抽样100次以确定稳定的危险因素
+        """
         r=np.random.default_rng(seed)
         idx_list=[]
         for c in class_counts.index:
@@ -95,8 +108,6 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         N_JOBS = 1
         GROUP_COL = 'group'
         y= df[GROUP_COL].values
-        scaler=MaxAbsScaler()
-        X = scaler.fit_transform(X)
         s=run_lasso_stability(X,y,feature_names,tag=f"{name}",N_BOOTSTRAP=N_BOOTSTRAP,FREQ_THRESHOLD=FREQ_THRESHOLD,
                        SAMPLE_RATIO=SAMPLE_RATIO,MIN_CLASS_RATIO=MIN_CLASS_RATIO,C_GRID=C_GRID,CV_FOLDS=CV_FOLDS,
                        RANDOM_SEED=RANDOM_SEED,N_JOBS=N_JOBS)
