@@ -234,10 +234,20 @@
 ---
 ## 危险因素分析dangerous_factory_analysis
 
-### 1.'step01_building_data_dictionaries_dangerous_factory'
+### 1.'step01_building_data_dictionaries_dangerous_factory.py'
 
 **模块功能**:用于存储分类变量的对应编号模块
 - **注**：除年龄外均编辑为分类变量，虽然寻找最佳切割点可能会获得更好的预测结果，但医学检验的结果是否正常均已有定义的范围，若采用切割点恐不符合医学数据要求
+
+---
+### 2.'step02_dangerous_factory_for_label.py'
+
+**模块功能**：将危险因素按照生成的对应范围分类进行分类模块
+
+**流程**：
+- **step1** 封装按照范围进行分类已便之后调包 
+- **step2**：asa分级为6的患者数据整行删除，因为asa6级是指供移植手术的供体，通常是脑死亡状态，故不用，同时删除身高，体重，而采用BMI，单独的身高,体重无BMI有价值，且BMI的计算使用身高，体重避免之后的共线性
+- **step3**：对删除后的数据调包分类
 
   
 
