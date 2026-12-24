@@ -1,7 +1,12 @@
+#将危险因素按照生成的对应范围分类进行分类
 import pandas as pd
 from pathlib import Path
 base_dir=Path(__file__).resolve().parents[2]
 def apply_label_lab(df,rules_df):
+    """
+    按照范围进行分类
+
+    """
     df_items=set(rules_df["item"].unique())
     for col in df.columns:
         if col in df_items:
@@ -60,6 +65,8 @@ rules_path=base_dir/"dictionaries/dangerous_factory_rules.csv"
 rules_df=pd.read_csv(rules_path)
 save_folder=base_dir/"temp_data/temp_dangerous_factory_anaylisis"
 save_folder.mkdir(parents=True,exist_ok=True)
+# asa分级为6的患者数据整行删除，因为asa6级是指供移植手术的供体，通常是脑死亡状态，故不用
+# 同时删除身高，体重，而采用BMI，单独的身高,体重无BMI有价值，且BMI的计算使用身高，体重避免之后的共线性
 for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
     if "clean_error_value" in dangerous_factory_path.stem:
         df = pd.read_csv(dangerous_factory_path)
