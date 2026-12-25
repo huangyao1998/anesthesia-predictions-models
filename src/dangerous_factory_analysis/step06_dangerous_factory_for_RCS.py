@@ -5,13 +5,16 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 from scipy import stats
-from pathlib import Path
+# 比较年龄和其他协变量全量RCS模型和无年龄模型之间及全量模型之间的RCS较线性模型是否有提升
 def lrtest(ll_full,df_full,ll_reduced,df_reduced):
    lr=2*(ll_full-ll_reduced)
    dfd=df_full-df_reduced
    p=stats.chi2.sf(lr,dfd) if dfd>0 else np.nan
    return lr,dfd,p
 def make_dummies(df,cat_cols,normal_label=0):
+    """
+    线性模型，为了避免完全共线性，将各危险因素的正常组设置为哑变量，其余则进行独热编码
+    """
     df=df.copy()
     dummy_cols=[]
     for col in cat_cols:
@@ -22,13 +25,19 @@ def make_dummies(df,cat_cols,normal_label=0):
         dummy_cols.extend(list(dummies.columns))
         return df,dummy_cols
 def _plot_rcs(df,age_col,covariate_cols,model_rcs,name='default',save_path=None):
-    age_grid=np.linspace(df[age_col].min(),df[age_col].max(),200)
+    """
+    RCS画图部分，显示年龄和结果之间的关系
+    """
+    age_grid=np.linspace(df[age_col].min(),df[age_col].max(),200)# 将数据的年龄区间划分成200个均匀点以便画图
     pred_df=pd.DataFrame({age_col:age_grid})
+    # 协变量以众数填充
     for c in covariate_cols:
         pred_df[c]=df[c].mode()[0]
+    # 调用训练好的RCS模型数据计算
     design_info=model_rcs.model.data.orig_exog.design_info
     X_pred=build_design_matrices([design_info],pred_df,return_type='dataframe')[0]
     X_pred=X_pred[model_rcs.params.index]
+    # 以中位数为基准线用于对比OR
     beta=model_rcs.params.values
     eta=X_pred.values@beta
     ref_age=np.median(df[age_col].values)
@@ -50,23 +59,30 @@ def _plot_rcs(df,age_col,covariate_cols,model_rcs,name='default',save_path=None)
     plt.savefig(save_path/f'{name}_rcs_age_outcome.png',dpi=300,bbox_inches='tight')
     print(f'{name}_rcs_age_outcome.png已保存')
 def rcs_analysis_binary(df,outcome_col,age_col,covariate_cols,n_knots=3,plot=True,name='default',save_path=None):
+    """
+    分析年龄对结局是否有影响，若有是采用RCS曲线还是线性，增加选择可解释性
+    """
     y=df[outcome_col].astype(int).values
     n_event=int(y.sum())
     print(f"n={len(df)}, n_event={n_event}")
+    # 协变量处理
     cov_formula="+".join([f'C({col})' for col in covariate_cols])
     f_rcs=f"cr({age_col},df={n_knots})"
     f_lin=f"{age_col}"
     if cov_formula:
         f_rcs+="+"+cov_formula
         f_lin+="+"+cov_formula
+    # 模型：RCS，线性，无年龄
     X_rcs=dmatrix(f_rcs,df,return_type='dataframe')
     X_lin=dmatrix(f_lin,df,return_type='dataframe')
     X_null=dmatrix(cov_formula,df,return_type='dataframe')
+    # 计算EPV，如果小于规则要求的10，则认为结果不可信
     if n_event /X_rcs.shape[1]<10:
         print(f'attention! EPV={n_event/X_rcs.shape[1]:.1f}<10')
     m_rcs=sm.Logit(y,X_rcs).fit(method="bfgs",maxiter=1000,disp=0,skip_hessian=True)
     m_lin=sm.Logit(y,X_lin).fit(method="bfgs",maxiter=1000,disp=0,skip_hessian=True)
     m_null=sm.Logit(y,X_null).fit(method="bfgs",maxiter=1000,disp=0,skip_hessian=True)
+    # 比较模型
     for model_name,m in[('RCS',m_rcs),('Lin',m_lin),('not age',m_null)]:
         if not m.mle_retvals.get('converged',False):
             print(f'attention！{model_name} 未收敛')
@@ -83,11 +99,15 @@ def rcs_analysis_binary(df,outcome_col,age_col,covariate_cols,n_knots=3,plot=Tru
     print(f'[step2]RCS vs 线性：LR={lr2:.4f},df={df2},p={p2:.4g}')
     use_rcs=p2<0.05
     print('use RCS' if use_rcs else 'use lin')
+    # 若使用RCS，则画图
     if plot and use_rcs:
         _plot_rcs(df,age_col,covariate_cols,m_rcs,name=name,save_path=save_path)
         return  dict(step1_p=p1,step2_p=p2,use_rcs=use_rcs,knots=n_knots,model_rcs=m_rcs,
                      model_lin=m_lin,model_null=m_null)
 def _plot_rcs_multiclass(df,age_col,covariate_cols,model_mnl,design_info,name,save_path=None):
+    """
+    多分类RCS画图，使用多分类RCS模型
+    """
     age_grid=np.linspace(df[age_col].min(),df[age_col].max(),200)
     pred_df=pd.DataFrame({age_col:age_grid})
     for c in covariate_cols:
@@ -104,16 +124,6 @@ def _plot_rcs_multiclass(df,age_col,covariate_cols,model_mnl,design_info,name,sa
     eta = X_pred.values @ model_mnl.params.values
     log_or = eta - eta_ref
     or_ = np.exp(log_or)
-    try:
-        n_classes = model_mnl.params.shape[1]
-        se = np.zeros_like(eta)
-        for i in range(n_classes):
-            se[:, i] = np.sqrt(np.einsum('ij,jk,ik->i', X_pred.values,  X_pred.values))
-            lo = np.exp(log_or - 1.96 * se)
-            hi = np.exp(log_or + 1.96 * se)
-    except Exception:
-        lo=None
-        hi=None
     fix,ax=plt.subplots(figsize=(8,6))
     colors=['#c0392b','#2980b9','#27ae60','#8e44ad','#f39c12']
     classes=model_mnl.model.endog_names
@@ -122,8 +132,6 @@ def _plot_rcs_multiclass(df,age_col,covariate_cols,model_mnl,design_info,name,sa
     for i in range(or_.shape[1]):
         label_name=f'Class {classes[i] if i <len(classes) else i+1} vs Ref'
         ax.plot(age_grid,or_[:,i],color=colors[i % len(colors)],lw=2,label=label_name)
-        if lo is not None and hi is not None:
-            ax.fill_between(age_grid,lo[:,i],hi[:,i],color=colors[i % len(colors)],alpha=0.2)
         ax.axhline(1.0,color='gray',ls='--',lw=1)
         ax.axvline(ref_age, color='gray', ls=':', lw=1,alpha=0.5)
         ax.set_title(f'RCS (MUlticlass):Age vs Outcomes-{name}')
@@ -134,10 +142,13 @@ def _plot_rcs_multiclass(df,age_col,covariate_cols,model_mnl,design_info,name,sa
         plt.savefig(save_path/f'{name}_rcs_age_outcome.png',dpi=300,bbox_inches='tight')
     print(f'{name}_rcs_age_outcome.png已保存')
 def rcs_analysis_multiclass(df,outcome_col,age_col,covariate_cols,n_knots,plot=True,name=None,save_path=None):
+    """
+    分析年龄对结局是否有影响，若有是采用RCS曲线还是线性，增加选择可解释性(多分类版）
+    """
     y=df[outcome_col].astype(int).values-1
     n_event=pd.Series(y).value_counts().min()
     print(f"n={len(df)}, n_event={n_event}")
-    cov_formula="+".join([f'C({col})' for col in covariate_cols])
+    cov_formula = "+".join([f'C({col})' for col in covariate_cols])
     f_rcs=f"cr({age_col},df={n_knots})"
     f_lin=f"{age_col}"
     if cov_formula:
@@ -175,12 +186,12 @@ def rcs_analysis_multiclass(df,outcome_col,age_col,covariate_cols,n_knots,plot=T
         return  dict(step1_p=p1,step2_p=p2,use_rcs=use_rcs,knots=n_knots,model_rcs=m_rcs,
                      model_lin=m_lin,model_null=m_null)
 base_dir=pathlib.Path(__file__).resolve().parents[2]
-results_save_folder=base_dir/"results"
+results_save_folder=base_dir/"results"/"RCS"
 results_save_folder.mkdir(parents=True,exist_ok=True)
 rcs_analysis_binary_df_names=["cycle","digest","have_R","pain","safety"]
 rcs_analysis_multiclass_df_names=["mbp","no_R","ph"]
 for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_anaylisis/*.csv"):
-    if "dangerous_factory" in dangerous_factory_path.stem:
+    if "dangerous_factory_train" in dangerous_factory_path.stem:
         df=pd.read_csv(dangerous_factory_path)
         name=dangerous_factory_path.stem.split('groups')[0]+"groups"
         for rcs_analysis_binary_df_name in rcs_analysis_binary_df_names:
