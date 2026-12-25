@@ -20,6 +20,7 @@ from sklearn.pipeline import Pipeline
 import shap
 from sklearn.preprocessing import OneHotEncoder
 from tqdm import tqdm
+import re
 base_dir=Path(__file__).resolve().parents[2]
 save_folder=base_dir/"temp_data/temp_dangerous_factory_anaylisis"
 os.makedirs(save_folder,exist_ok=True)
@@ -33,11 +34,11 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         factory_cols=[col for col in df.columns if col not in["group","op_id","age"]]
         X=df[factory_cols].copy()
         y=df['group']
-        print('类别分布：\n',y.value_counts())
+        print(f'{name}类别分布：\n',y.value_counts())
         print('样本量：',len(df))
         print('X',X.shape)
         print('y',y.shape)
-        preprocessor=ColumnTransformer(transformers=[('cat',OneHotEncoder(handle_unknown='error',sparse_output=False),factory_cols)],remainder='drop')
+        preprocessor=ColumnTransformer(transformers=[('cat',OneHotEncoder(handle_unknown='ignore',sparse_output=False),factory_cols)],remainder='drop')
         rf=RandomForestClassifier(n_estimators=500,max_features='sqrt',class_weight='balanced',random_state=42,n_jobs=1,max_depth=15,min_samples_leaf=20)
         pipe=Pipeline(steps=[('prep',preprocessor),('rf',rf)])
         pipe.fit(X,y)
@@ -104,7 +105,7 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         plt.title('Random Forest gini importance(top 30)')
         plt.tight_layout()
         plt.savefig(results_save_folder/f'{name}_gini_importance_t30.png',dpi=300)
-        original_feature_names=[col_name for col_name in gini.index]
+        original_feature_names = [re.sub(r'_[\d\.]+$', '', name) for name in gini.index]
         gini_merged=gini.groupby(original_feature_names).sum().sort_values(ascending=False)
         gini_merged.to_csv(results_save_folder/f'{name}_gini_merged.csv',encoding='utf-8-sig')
         top_gini_merged=gini_merged.head(30)
