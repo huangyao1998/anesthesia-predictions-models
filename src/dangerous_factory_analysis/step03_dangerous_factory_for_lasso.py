@@ -15,7 +15,7 @@ warnings.filterwarnings("ignore",category=FutureWarning)
 base_dir=Path(__file__).resolve().parents[2]
 save_folder=base_dir/"temp_data/temp_dangerous_factory_anaylisis"
 os.makedirs(save_folder,exist_ok=True)
-results_save_folder=base_dir/"results"
+results_save_folder=base_dir/"results"/"lasso"
 os.makedirs(results_save_folder,exist_ok=True)
 def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_RATIO,MIN_CLASS_RATIO,
                         C_GRID,CV_FOLDS,RANDOM_SEED,N_JOBS):
@@ -82,9 +82,7 @@ def run_lasso_stability(X,y,feature_names,tag,N_BOOTSTRAP,FREQ_THRESHOLD,SAMPLE_
     stab_df=stab_df.sort_values(['freq','coef_abs_mean'],ascending=False).reset_index(drop=True)
     stable=stab_df[stab_df['freq']>=FREQ_THRESHOLD].copy()
     cols_out=['feature','indicator','class_code','coef_abs_mean','freq']
-    stab_df[cols_out].to_csv(os.path.join(results_save_folder,f"{tag}_stability"+'.csv'),index=False)
     stable[cols_out].to_csv(os.path.join(results_save_folder,f"{tag}_stable_feature"+'.csv'),index=False)
-    stab_df[cols_out].sort_values('freq',ascending=False).to_csv(os.path.join(results_save_folder,f"{tag}_all_freq"+'.csv'),index=False)
     print(f'[{tag}]稳定危险因素：{len(stable)}/{n_features}')
     return {'tag': tag, 'n': n, 'n_features': n_features, 'best_c': best_c, 'cv_auc': best_auc,
             'n_stable': len(stable)}
