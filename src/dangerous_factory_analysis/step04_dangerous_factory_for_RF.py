@@ -1,3 +1,6 @@
+"""
+RF筛选危险因素模块
+"""
 import os
 os.environ['JOBLIB_TEMP_FOLDER']='D:/tmp_joblib'
 os.makedirs('D:/tmp_joblib',exist_ok=True)
@@ -16,13 +19,13 @@ from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 import shap
 from sklearn.preprocessing import OneHotEncoder
-import re
 from tqdm import tqdm
 base_dir=Path(__file__).resolve().parents[2]
 save_folder=base_dir/"temp_data/temp_dangerous_factory_anaylisis"
 os.makedirs(save_folder,exist_ok=True)
-results_save_folder=base_dir/"results"
+results_save_folder=base_dir/"results"/"RF"
 os.makedirs(results_save_folder,exist_ok=True)
+# 只分析分类变量，独热编码后，行随机森林，树：500棵，深度：15，最小样本数：20，加权让少数类和多数类平衡，同时采用宏平均（f1_macro）以客观评估
 for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_anaylisis/*.csv"):
     if "train_for_model" in dangerous_factory_path.stem:
         df = pd.read_csv(dangerous_factory_path)
@@ -34,7 +37,7 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         print('样本量：',len(df))
         print('X',X.shape)
         print('y',y.shape)
-        preprocessor=ColumnTransformer(transformers=[('cat',OneHotEncoder(handle_unknown='ignore',sparse_output=False),factory_cols)],remainder='drop')
+        preprocessor=ColumnTransformer(transformers=[('cat',OneHotEncoder(handle_unknown='error',sparse_output=False),factory_cols)],remainder='drop')
         rf=RandomForestClassifier(n_estimators=500,max_features='sqrt',class_weight='balanced',random_state=42,n_jobs=1,max_depth=15,min_samples_leaf=20)
         pipe=Pipeline(steps=[('prep',preprocessor),('rf',rf)])
         pipe.fit(X,y)
@@ -45,10 +48,10 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         print('trains marco-F1:',f1_score(y,y_pred,average='macro'))
         print(f"\n分类报告：\n",classification_report(y,y_pred))
         print('\n混淆矩阵：\n',confusion_matrix(y,y_pred))
-        ohe=pipe.named_steps['prep'].named_transformers_['cat']
-        encoded_names=ohe.get_feature_names_out(factory_cols)
+        encoded_names=pipe.named_steps['prep'].get_feature_names_out(factory_cols)
         rf_model=pipe.named_steps['rf']
         X_transformed=pipe.named_steps['prep'].transform(X)
+        # 抽出3000例样本用于画蜂群图明显每个危险因素的贡献，分层抽样确保比例和原数据相同
         _,X_sample,_,y1_sample=train_test_split(X_transformed,y,test_size=3000,stratify=y,random_state=42)
         explainer=shap.TreeExplainer(rf_model)
         batch_size=200
@@ -56,7 +59,7 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         shap_values_list=[]
         for i in tqdm(range(0,n_samples,batch_size),desc='shap calculation'):
             batch = X_sample[i:i + batch_size]
-            sv = explainer.shap_values(batch,check_additivity=False)
+            sv = explainer.shap_values(batch,check_additivity=True)
             shap_values_list.append(sv)
         shap_values=np.concatenate(shap_values_list,axis=0)
         classes=rf_model.classes_
@@ -74,19 +77,23 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_dangerous_factory_an
         plt.title('Shap global importance(top 30)')
         plt.tight_layout()
         plt.savefig(results_save_folder/f'{name}_shap_t30.png',dpi=300,bbox_inches='tight')
+        # 计算gini系数评估危险因素分裂贡献度
         gini=pd.Series(rf_model.feature_importances_,index=encoded_names).sort_values(ascending=False)
         gini.to_csv(base_dir/f'{name}_gini.csv',encoding='utf-8-sig')
+        # 计算 perm（置换重要性）评估危险因素稳定性
         perm_result=permutation_importance(pipe,X,y,n_repeats=10,random_state=42,n_jobs=-1,scoring='f1_macro')
-        perm=pd.Series(perm_result.importances_std,index=factory_cols).sort_values(ascending=False)
+        perm=pd.Series(perm_result.importances_mean,index=factory_cols).sort_values(ascending=False)
+        # 计算perm_std(置换重要性标准差）评估危险因素重要性的可信度
         perm_std=pd.Series(perm_result.importances_std,index=factory_cols).loc[perm.index]
         print('\n置换重要性：\n',perm)
         summary=pd.DataFrame({'feature':perm.index,'perm_importance':perm.values,'perm_std':perm_std.values})
         summary['perm_rank']=summary['perm_importance'].rank(ascending=False).astype(int)
         summary=summary.sort_values('perm_importance',ascending=False)
         summary.to_csv(results_save_folder/f'{name}_important_all.csv',index=False,encoding='utf-8-sig')
+        # 画图以直观体现
         plt.figure(figsize=(10,10))
         plt.barh(perm.index[::-1],perm.values[::-1],xerr=perm_std.values[::-1],color='darkorange')
-        plt.xlabel('Permutation Importance(macro-F1 drop）')
+        plt.xlabel('Permutation Importance(f1_macro)')
         plt.title('Random Forest Permutation Importance')
         plt.tight_layout()
         plt.savefig(results_save_folder/f'{name}_perm_important.png',dpi=300)
