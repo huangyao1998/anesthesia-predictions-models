@@ -1,3 +1,4 @@
+# 将各模型打包为pkl模块
 import pandas as pd
 import joblib
 import xgboost as xgb
@@ -22,7 +23,7 @@ def model_save(df_name,best_threshold,weight):
         neg = (y_train == 0).sum()
         scale = neg / pos
         y_train_array = np.array(y_train)
-        sample_weight = np.where(y_train_array == 0, scale*weight, 1.0)
+        sample_weight=np.where(y_train_array==1, scale,1.0)
         model = xgb.XGBClassifier(enable_categorical=False, n_estimators=100, max_depth=4, learning_rate=0.05,
                                   subsample=0.8,
                                   colsample_bylevel=0.8, reg_lambda=1.0, tree_method="hist", eval_metric="auc",
@@ -58,11 +59,11 @@ def model_save_multiclass(multiclass_df_name,class_weights_dict):
 df_names=["cycle","digest","have_R","pain","safety"]
 multiclass_df_names=["no_R","ph","mbp"]
 if __name__ == '__main__':
-    model_save(df_name="cycle",best_threshold=0.5,weight=1)
-    model_save(df_name="have_R",best_threshold=0.5,weight=1)
-    model_save(df_name="digest",best_threshold=0.5,weight=1)
-    model_save(df_name="pain",best_threshold=0.5,weight=1)
-    model_save(df_name="safety",best_threshold=0.5,weight=1)
-    model_save_multiclass(multiclass_df_name="no_R",class_weights_dict={"0":2.5,"1":0.7,"2":0.8})
-    model_save_multiclass(multiclass_df_name="ph",class_weights_dict={"0":0.4,"1":16,"2":13,"3":0.4,"4":5.5,"5":1.9})
-    model_save_multiclass(multiclass_df_name="mbp",class_weights_dict={"0":1.5,"1":13.5,"2":1.5,"3":0.4})
+    model_save(df_name="cycle",best_threshold=0.4144,weight=0.29)
+    model_save(df_name="have_R",best_threshold=0.6036,weight=0.61)
+    model_save(df_name="digest",best_threshold=0.4037,weight=3.54)
+    model_save(df_name="pain",best_threshold=0.4892,weight=0.39)
+    model_save(df_name="safety",best_threshold=0.6072,weight=10.30)
+    model_save_multiclass(multiclass_df_name="no_R",class_weights_dict={"0":2.5298,"1":0.6986,"2":0.8523})
+    model_save_multiclass(multiclass_df_name="ph",class_weights_dict={"0":0.3896,"1":16.7000,"2":12.6597,"3":0.3890,"4":5.3613,"5":1.8600})
+    model_save_multiclass(multiclass_df_name="mbp",class_weights_dict={"0":1.5364,"1":13.4307,"2":1.5225,"3":0.3820})
