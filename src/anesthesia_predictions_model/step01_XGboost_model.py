@@ -2,10 +2,10 @@
 将各模型打包为pkl模块
 """
 import pandas as pd
-import joblib
 import xgboost as xgb
 from pathlib import Path
 import numpy as np
+import joblib
 base_dir=Path(__file__).resolve().parents[2]
 df_base_dir=base_dir/"temp_data/temp_dangerous_factory_anaylisis"
 save_folder=base_dir/"model"
@@ -79,8 +79,4 @@ if __name__ == '__main__':
     model_save_multiclass(multiclass_df_name="no_R",class_weights_dict={"0":2.5298,"1":0.6986,"2":0.8523})
     model_save_multiclass(multiclass_df_name="ph",class_weights_dict={"0":0.3896,"1":16.7000,"2":12.6597,"3":0.3890,"4":5.3613,"5":1.8600})
     model_save_multiclass(multiclass_df_name="mbp",class_weights_dict={"0":1.5364,"1":13.4307,"2":1.5225,"3":0.3820})
-    import joblib
-    pkg=joblib.load(save_folder / "no_R_model.pkl")
-    print("features :",pkg["features"][:5])
-    print(list(pkg.get('cat_features_mapping',{}).keys()))
-    print(pkg.get('cat_features_mapping',{}).get("spo2"))
+
