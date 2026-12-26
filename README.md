@@ -275,9 +275,14 @@
 - **注**：危险因素的筛选结合lasso的结果及RF的结果及临床中认为的危险因素，人工对比后共同决定，故无筛许过程代码，只展示筛选后的结果
 
 ---
-### 6.'step06_dangrous_factory_for_RCS'
+### 6.'step06_dangrous_factory_for_RCS.py'
 
 **模块功能**：在其他危险因素已经确定的情况下，比较年龄和其他协变量全量RCS模型和无年龄模型之间及全量模型之间的RCS较线性模型是否有提升
+
+---
+### 7.'step07_dangerous_factory_for_model.py'
+
+**模块功能**：构建XGBOOST模型，采用DCA曲线,AUC等指标进行评估，及透明化危险因素贡献率
 
   
 
