@@ -1,6 +1,6 @@
 """
 构建模型
-目的：构建XGBOOST模型，采用DCA,AUC评估，及透明化危险因素贡献率
+目的：构建XGBOOST模型，采用DCA曲线,AUC等指标进行评估，及透明化危险因素贡献率
 """
 import pandas as pd
 import xgboost as xgb
