@@ -1,3 +1,6 @@
+"""
+打包字典模块用于模型
+"""
 import pandas as pd
 from pathlib import Path
 import joblib
