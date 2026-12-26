@@ -1,6 +1,6 @@
 """
-危险因素合并转宽表及去重模块
-目的：将各预测类别的训练集和测试集散布在lab表，ward_vitals表，operation表的术前危险因素合为一个表并去重并计算缺失比例
+危险因素合并转宽表，去重，极值处理模块
+目的：将各预测类别的训练集和测试集散布在lab表，ward_vitals表，operation表的术前危险因素合为一个表并去重并计算缺失比例，并检查各表危险因素极值
 """
 import pandas as pd
 from pathlib import Path
@@ -69,7 +69,9 @@ for df_name in merge_df_names:
             print(f"{dangerous_factory_path.stem}.csv已保存")
 # 计算各预测类别的缺失率
 results_save_folder=base_dir/"results"
+results_save_folder_missing=base_dir/"results"/"missing_rate"
 results_save_folder.mkdir(parents=True,exist_ok=True)
+results_save_folder_missing.mkdir(parents=True,exist_ok=True)
 for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
     if "total" in dangerous_factory_path.stem :
         df=pd.read_csv(dangerous_factory_path)
@@ -84,12 +86,12 @@ for dangerous_factory_path in base_dir.glob("temp_data/temp_clean_dangerous_fact
         if all_tabs:
             merged=pd.DataFrame(all_tabs)
             merged=merged.sort_values("missing_rate")
-            merged.to_csv(results_save_folder/f"{dangerous_factory_path.stem}_missing_rate.csv",index=False)
+            merged.to_csv(results_save_folder_missing/f"{dangerous_factory_path.stem}_missing_rate.csv",index=False)
             print(f"{dangerous_factory_path.stem}_missing_rate.csv已保存")
 # 生成横向条形图以便展示查看
 plt.rcParams["font.sans-serif"]=['SimHei']
 plt.rcParams['axes.unicode_minus']=False
-for missing_rate_path in base_dir.glob("results/*.csv"):
+for missing_rate_path in base_dir.glob("results/missing_rate/*.csv"):
     if "missing_rate" in missing_rate_path.stem:
         df=pd.read_csv(missing_rate_path)
         fig,ax=plt.subplots(figsize=(22,12))
@@ -100,7 +102,7 @@ for missing_rate_path in base_dir.glob("results/*.csv"):
             ax.set_xlabel("数量")
             ax.legend()
             plt.tight_layout()
-            plt.savefig(results_save_folder/f"{missing_rate_path.stem}.png")
+            plt.savefig(results_save_folder_missing/f"{missing_rate_path.stem}.png")
         print(f"{missing_rate_path.stem}.png已保存")
 # 检查各危险因素的极值是否有超过生理极限的错误值
 results = []
@@ -108,6 +110,7 @@ for df_path in base_dir.glob("temp_data/temp_clean_dangerous_factory/*.csv"):
     if "total" in df_path.stem:
         df = pd.read_csv(df_path)
         result = df.iloc[:, 1:].agg(["max", "min"])
+        result.insert(0,'name',df_path.stem)
         results.append(result)
 results = pd.concat(results)
 results.to_csv(results_save_folder / f"dangerous_factory_max_and_min.csv", index=False)

@@ -24,7 +24,7 @@ for dangerous_factory_path in base_dir.glob('temp_data/temp_dangerous_factory_an
             df.to_csv(save_folder/f"{name}_dangerous_factory_train.csv",index=False)
             print(f"{name}_dangerous_factory_train.csv已保存")
         if "no_R" in dangerous_factory_path.stem:
-            df=df[["op_id","group","age","spo2","hr","asa","hct","hb","creatinine","antype","bun","vent","nibp_sbp","nibp_mbp","nibp_dbp","rr"]]
+            df=df[["op_id","group","age","spo2","hr","asa","hct","hb","creatinine","bun","vent","nibp_sbp","nibp_mbp","nibp_dbp","rr"]]
             df.to_csv(save_folder/f"{name}_dangerous_factory_train.csv",index=False)
             print(f"{name}_dangerous_factory_train.csv已保存")
         if "mbp" in dangerous_factory_path.stem:
@@ -60,7 +60,7 @@ for dangerous_factory_path in base_dir.glob('temp_data/temp_dangerous_factory_an
             df.to_csv(save_folder/f"{name}_dangerous_factory_test.csv",index=False)
             print(f"{name}_dangerous_factory_test.csv已保存")
         if "no_R" in dangerous_factory_path.stem:
-            df=df[["op_id","group","age","spo2","hr","asa","hct","hb","creatinine","antype","bun","vent","nibp_sbp","nibp_mbp","nibp_dbp","rr","fio2"]]
+            df=df[["op_id","group","age","spo2","hr","asa","hct","hb","creatinine","bun","vent","nibp_sbp","nibp_mbp","nibp_dbp","rr","fio2"]]
             df.to_csv(save_folder/f"{name}_dangerous_factory_test.csv",index=False)
             print(f"{name}_dangerous_factory.csv已保存")
         if "mbp" in dangerous_factory_path.stem:
