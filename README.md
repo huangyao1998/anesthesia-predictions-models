@@ -284,6 +284,14 @@
 
 **模块功能**：构建XGBOOST模型，采用DCA曲线,AUC等指标进行评估，及透明化危险因素贡献率
 
+---
+## 模型构建anthesia_predictions_model
+
+### 1.'step01_XGboost_model.py'
+**模块功能**：将各模型打包为pkl模块
+
+
+
   
 
 
