@@ -1,3 +1,6 @@
+"""
+交互页面模块
+"""
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -45,8 +48,9 @@ global_cat_mapping={}
 for name,pkg in models_pkg.items():
     if "features" in pkg:
         all_features.update(pkg["features"])
-        if not global_cat_mapping and "cat_features_mapping" in pkg:
-                global_cat_mapping=pkg["cat_features_mapping"]
+        if "cat_features_mapping" in pkg:
+            for k,v in pkg["cat_features_mapping"].items():
+                global_cat_mapping[k]=v
 all_features=sorted(list(all_features))
 categorical_options={}
 if isinstance(label_rules,list):
@@ -116,6 +120,7 @@ for mod in selected_models:
         required_features.add("weight")
 st.subheader("步骤2 输入患者特征")
 st.info("提示：手动输入数字项目若缺失，右侧勾选缺失")
+missing_display=[]
 with st.form("patient_input_form"):
     cols=st.columns(4)
     user_inputs={}
@@ -157,53 +162,68 @@ with st.form("patient_input_form"):
             else:
                 sub_col1,sub_col2=st.columns([3,1])
                 with sub_col1:
-                    val=st.number_input(f"{display_name}",value=0.0,step=1.0,key=f"val_{display_name}")
+                    val=st.number_input(f"{display_name}",value=None,step=None,key=f"val_{display_name}")
                 with sub_col2:
                     is_missing=st.checkbox("缺失",key=f"missing_{feature}")
                     if is_missing:
                         user_inputs[feature]=None
                     else:
                         user_inputs[feature]=val
+                        if val is None:
+                            missing_display.append(display_name)
     submit_button=st.form_submit_button("进行预测",use_container_width=True)
 if submit_button:
-    dbp = user_inputs.get("nibp_dbp", 0.0)
-    sbp = user_inputs.get("nibp_sbp", 0.0)
-    if dbp and sbp:
-        mbp_val = (sbp + 2 * dbp) / 3
-        user_inputs["nibp_mbp"] = round(mbp_val, 2)
+    if missing_display:
+        st.warning(f"请输入数据，或勾选缺失：{','.join(missing_display)}")
     else:
-        user_inputs["nibp_mbp"] = 0.0
-    h=user_inputs.get("height", 0.0)
-    w=user_inputs.get("weight", 0.0)
-    if h>0and w>0:
-        h_m=h/100.0
-        user_inputs["BMI"]=round(w/(h_m**2),2)
-    else:
-        user_inputs["BMI"]=0.0
-    st.success(f"预测完成！本次自动计算的平均动脉压（mbp）为{user_inputs['nibp_mbp']}mmHg,体重指数（BMI）为{user_inputs['BMI']}")
-    processed_inputs={}
-    for featutre,raw_val in user_inputs.items():
-        mapped_val=map_input_to_label(featutre,raw_val,label_rules,user_sex)
-        if mapped_val is not None:
-            processed_inputs[featutre]=mapped_val
+        dbp = user_inputs.get("nibp_dbp", 0.0)
+        sbp = user_inputs.get("nibp_sbp", 0.0)
+        if dbp and sbp:
+            mbp_val = (sbp + 2 * dbp) / 3
+            user_inputs["nibp_mbp"] = round(mbp_val, 2)
         else:
-            if isinstance(raw_val,str):
-                processed_inputs[featutre]=-1
+            user_inputs["nibp_mbp"] = 0.0
+        h=user_inputs.get("height", 0.0)
+        w=user_inputs.get("weight", 0.0)
+        if h>0and w>0:
+            h_m=h/100.0
+            user_inputs["BMI"]=round(w/(h_m**2),2)
+        else:
+            user_inputs["BMI"]=0.0
+        st.success(f"预测完成！本次自动计算的平均动脉压（mbp）为{user_inputs['nibp_mbp']}mmHg,体重指数（BMI）为{user_inputs['BMI']}")
+        processed_inputs={}
+        for featutre,raw_val in user_inputs.items():
+            mapped_val=map_input_to_label(featutre,raw_val,label_rules,user_sex)
+            if mapped_val is not None:
+                processed_inputs[featutre]=mapped_val
             else:
-                processed_inputs[featutre]=raw_val
-    tabs=st.tabs([f"{name_mapping.get(name,name)}预测结果" for name in selected_models])
-    for tab,model_name in zip(tabs,selected_models):
-        with tab:
-            actual_model_name=model_name
-            pkg=models_pkg[actual_model_name]
-            model=pkg["model"]
-            model_features=pkg["features"]
-            threshold=pkg.get("best_threshold",0.5)
-            current_dict=model_label_dict.get(actual_model_name,{})
-            df_input=pd.DataFrame([processed_inputs])[model_features]
-            for col in df_input.columns:
-                df_input[col]=pd.to_numeric(df_input[col],errors="coerce")
-                df_input=df_input.fillna(-1.0)
+                if isinstance(raw_val,str):
+                    processed_inputs[featutre]=-1
+                else:
+                    processed_inputs[featutre]=raw_val
+        tabs=st.tabs([f"{name_mapping.get(name,name)}预测结果" for name in selected_models])
+        for tab,model_name in zip(tabs,selected_models):
+            with tab:
+                actual_model_name=model_name
+                pkg=models_pkg[actual_model_name]
+                model=pkg["model"]
+                model_features=pkg["features"]
+                threshold=pkg.get("best_threshold",0.5)
+                current_dict=model_label_dict.get(actual_model_name,{})
+                df_input=pd.DataFrame([processed_inputs])[model_features]
+                for col in df_input.columns:
+                    df_input[col]=pd.to_numeric(df_input[col],errors="coerce")
+                    df_input=df_input.fillna(-1.0)
+                cat_map = pkg.get("cat_features_mapping", {})
+                for feature in df_input.columns:
+                    if feature == 'age':
+                        continue
+                    cats=cat_map.get(feature)
+                    if cats is not None:
+                        df_input[feature]=pd.Categorical(df_input[feature].astype(int),categories=cats)
+                    else:
+                        df_input[feature]=df_input[feature].astype('category')
+                print(df_input.dtypes.to_dict())
                 proba=model.predict_proba(df_input)[0]
                 is_multiclass=len(model.classes_)>2
                 if not is_multiclass:
@@ -225,7 +245,7 @@ if submit_button:
                         else:
                             sv=shap_values[0]
                     if isinstance(explainer.expected_value,(list,np.ndarray)):
-                        base_val=explainer.expected_value[1]
+                            base_val=explainer.expected_value[1]
                     else:
                         base_val=explainer.expected_value
                 else:
@@ -237,14 +257,14 @@ if submit_button:
                     shap_values=explainer.shap_values(df_input)
                     class_idx=list(model.classes_).index(pred_class)
                     if isinstance(shap_values,list):
-                        sv=shap_values[class_idx][0]
+                            sv=shap_values[class_idx][0]
                     else:
                         sv=shap_values[0,:,class_idx]
                     if isinstance(explainer.expected_value,(list,np.ndarray)):
                         base_val=explainer.expected_value[class_idx]
                     else:
                         base_val=explainer.expected_value
-                col_res,col_explain,col_shap=st.columns([1,1,2])
+            col_res,col_explain,col_shap=st.columns([1,1,2])
             with col_res:
                 if not is_multiclass:
                     st.write(f"**预测结论**")
@@ -263,12 +283,12 @@ if submit_button:
             with col_explain:
                 st.info("**如何解读SHAP瀑布图**")
                 st.markdown("""
-                shap瀑布图展示了**各个指标**如何影响预测结果并走向最终结论。
-                * **基准值E[f(x)]**：底部的E[f(x)]的值为模型在所有样本上的平均预测值，非直接概率，但所有特征在该基础上进行加减。
-                * **红色条块（正值）**：表示该特征增加了最终结论的发生概率，向右延伸越多，表示增加最终结论的概率越大。
-                * **蓝色条块（负值）**：表示该特征降低了最终结论的可能性，向左延伸越多，表示降低最终结论的概率越大。
-                * **shap瀑布图阅读顺序**:顺着最下方的E[f(x)]往上看，红蓝条块相互抵消，最终落在最顶端的预测值处f（x）。
-                """)
+                    shap瀑布图展示了**各个指标**如何影响预测结果并走向最终结论。
+                    * **基准值E[f(x)]**：底部的E[f(x)]的值为模型在所有样本上的平均预测值，非直接概率，但所有特征在该基础上进行加减。
+                    * **红色条块（正值）**：表示该特征增加了最终结论的发生概率，向右延伸越多，表示增加最终结论的概率越大。
+                    * **蓝色条块（负值）**：表示该特征降低了最终结论的可能性，向左延伸越多，表示降低最终结论的概率越大。
+                    * **shap瀑布图阅读顺序**:顺着最下方的E[f(x)]往上看，红蓝条块相互抵消，最终落在最顶端的预测值处f（x）。
+                    """)
                 st.caption("注：仅展示了预测概率最高的结果的SHAP瀑布图")
             with col_shap:
                 st.markdown(f"### SHAP瀑布图（展示结果：{target_class_name})")

@@ -69,7 +69,7 @@ label_rules_df=[
      "label":0},
     {"category": "ward_vitals_category", "item": "nibp_mbp", "type": "numeric", "value": None, "lower": 0.00, "upper": 69.99,
      "label":1},
-    {"category": "ward_vitals_category", "item": "nibp_mbp", "type": "numeric", "value": None, "lower": 106.00,"upper": 200.00,
+    {"category": "ward_vitals_category", "item": "nibp_mbp", "type": "numeric", "value": None, "lower": 106.00,"upper": 30000.00,
      "label":2},
     {"category": "ward_vitals_category", "item": "nibp_mbp", "type": "numeric", "value": None, "lower": None,"upper": None,
      "label":3},
