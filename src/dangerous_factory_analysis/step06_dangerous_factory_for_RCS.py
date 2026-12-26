@@ -1,3 +1,7 @@
+"""
+RCS模块
+目的：在其他危险因素已经确定的情况下，比较年龄和其他协变量全量RCS模型和无年龄模型之间及全量模型之间的RCS较线性模型是否有提升
+"""
 from _pytest import pathlib
 from patsy.highlevel import dmatrix,build_design_matrices
 import numpy as np
@@ -5,7 +9,6 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 from scipy import stats
-# 比较年龄和其他协变量全量RCS模型和无年龄模型之间及全量模型之间的RCS较线性模型是否有提升
 def lrtest(ll_full,df_full,ll_reduced,df_reduced):
    lr=2*(ll_full-ll_reduced)
    dfd=df_full-df_reduced
