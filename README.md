@@ -5,6 +5,7 @@
 **注**：项目独立完成（临床问题及规则设计主导，AI辅助初步代码及迭代）
 
 **技术栈**：Python/pandas/numpy/scikit-learn/XGBoost/SHAP/Streamlit/matplolib
+<img width="2944" height="908" alt="image" src="https://github.com/user-attachments/assets/93af0faf-0b86-4533-9e11-de8371689461" />
 <img width="987" height="510" alt="image" src="https://github.com/user-attachments/assets/69172083-65ce-4ee3-83fe-731b340c805b" />
 
 
