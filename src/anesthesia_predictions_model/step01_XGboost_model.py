@@ -71,11 +71,11 @@ def model_save_multiclass(multiclass_df_name,class_weights_dict):
 df_names=["cycle","digest","have_R","pain","safety"]
 multiclass_df_names=["no_R","ph","mbp"]
 if __name__ == '__main__':
-    model_save(df_name="cycle",best_threshold=0.4144)
-    model_save(df_name="have_R",best_threshold=0.6036)
-    model_save(df_name="digest",best_threshold=0.4037)
-    model_save(df_name="pain",best_threshold=0.4892)
-    model_save(df_name="safety",best_threshold=0.6072)
+    model_save(df_name="cycle",best_threshold=0.4177)
+    model_save(df_name="have_R",best_threshold=0.6084)
+    model_save(df_name="digest",best_threshold=0.3757)
+    model_save(df_name="pain",best_threshold=0.4942)
+    model_save(df_name="safety",best_threshold=0.6059)
     model_save_multiclass(multiclass_df_name="no_R",class_weights_dict={"0":2.5298,"1":0.6986,"2":0.8523})
     model_save_multiclass(multiclass_df_name="ph",class_weights_dict={"0":0.3896,"1":16.7000,"2":12.6597,"3":0.3890,"4":5.3613,"5":1.8600})
     model_save_multiclass(multiclass_df_name="mbp",class_weights_dict={"0":1.5364,"1":13.4307,"2":1.5225,"3":0.3820})
