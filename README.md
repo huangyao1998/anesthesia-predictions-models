@@ -16,6 +16,7 @@
 - 'results':model：模型结果，RCS：年龄相关性结果，RF：随机森林结果，LASSO：lasso结果，missing_rate_after_KNN:数据补差后结果，missing_rate:补差前结果，error_clean_pgn:数据清洗前后箱图,未打包结果均展示于readme当中
 - 'model':pkl文件
 - 'src':data_clean:step01-step19:数据清洗，dangerous_factory_analysis：危险因素分析，anesthesia_predictions_model：交互页面构建
+- 'history':前期探索及推翻归档，主代码请查看src文件夹
 
 ---
 ### 2.核心工作：按照临床规则的数据治理及建模
