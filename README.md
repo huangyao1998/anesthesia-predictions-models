@@ -7,9 +7,7 @@
 **技术栈**：Python/pandas/numpy/scikit-learn/XGBoost/SHAP/Streamlit/matplolib
 <img width="2944" height="908" alt="image" src="https://github.com/user-attachments/assets/93af0faf-0b86-4533-9e11-de8371689461" />
 <img width="2882" height="1442" alt="image" src="https://github.com/user-attachments/assets/5adfefd8-ce71-4979-bde8-fefc908ae625" />
-<img width="987" height="510" alt="image" src="https://github.com/user-attachments/assets/69172083-65ce-4ee3-83fe-731b340c805b" />
-
-
+<img width="2962" height="1532" alt="image" src="https://github.com/user-attachments/assets/c8704afd-3dc2-4b67-862b-fd9eb0654806" />
 
 ---
 ### 1.项目背景
