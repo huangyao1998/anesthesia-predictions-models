@@ -13,9 +13,9 @@
 ### 1.项目背景
 该项目基于INSPIRE围术期医学数据库（约13万例数据）按照临床逻辑，探索使用术前最后一次检验指标及基础信息（实验室指标：化验指标，如：肝、肾功能、凝血等，基础信息：身高、体重、性别、ASA分机、是否急诊）预测术中血压分组，呼吸，血气分型，及术后安全、疼痛、消化、循环结局的可行性。
 ## 顺序
--'results':model：模型结果，RCS：年龄相关性结果，RF：随机森林结果，LASSO：lasso结果，missing_rate_after_KNN:数据补差后结果，missing_rate:补差前结果，error_clean_pgn:数据清洗前后箱图,未打包结果均展示于readme当中
--'model':pkl文件
--'src':data_clean:step01-step19:数据清洗，dangerous_factory_analysis：危险因素分析，anesthesia_predictions_model：交互页面构建
+- 'results':model：模型结果，RCS：年龄相关性结果，RF：随机森林结果，LASSO：lasso结果，missing_rate_after_KNN:数据补差后结果，missing_rate:补差前结果，error_clean_pgn:数据清洗前后箱图,未打包结果均展示于readme当中
+- 'model':pkl文件
+- 'src':data_clean:step01-step19:数据清洗，dangerous_factory_analysis：危险因素分析，anesthesia_predictions_model：交互页面构建
 
 ---
 ### 2.核心工作：按照临床规则的数据治理及建模
