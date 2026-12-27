@@ -5,6 +5,8 @@
 **注**：项目独立完成（临床问题及规则设计主导，AI辅助初步代码及迭代）
 
 **技术栈**：Python/pandas/numpy/scikit-learn/XGBoost/SHAP/Streamlit/matplolib
+https://github.com/huangyao1998/anesthesia-predictions-models/blob/main/results/%E6%A8%A1%E5%9E%8B%E2%80%94shap%E5%9B%BE.png
+
 
 ---
 ### 1.项目背景
