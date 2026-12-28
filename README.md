@@ -6,12 +6,17 @@
 
 **技术栈**：Python/pandas/numpy/scikit-learn/XGBoost/SHAP/Streamlit/matplolib
 <img width="2944" height="908" alt="image" src="https://github.com/user-attachments/assets/93af0faf-0b86-4533-9e11-de8371689461" />
-<img width="2882" height="1442" alt="image" src="https://github.com/user-attachments/assets/5adfefd8-ce71-4979-bde8-fefc908ae625" />
+<img width="2882" height="1442" alt="image" src="https://github.com/user-attachments/assets/e21e9068-096f-41b2-9e7e-af94599d30ea" />
 <img width="2962" height="1532" alt="image" src="https://github.com/user-attachments/assets/c8704afd-3dc2-4b67-862b-fd9eb0654806" />
 
 ---
 ### 1.项目背景
 该项目基于INSPIRE围术期医学数据库（约13万例数据）按照临床逻辑，探索使用术前最后一次检验指标及基础信息（实验室指标：化验指标，如：肝、肾功能、凝血等，基础信息：身高、体重、性别、ASA分机、是否急诊）预测术中血压分组，呼吸，血气分型，及术后安全、疼痛、消化、循环结局的可行性。
+## 顺序
+- 'results':model：模型结果，RCS：年龄相关性结果，RF：随机森林结果，LASSO：lasso结果，missing_rate_after_KNN:数据补差后结果，missing_rate:补差前结果，error_clean_pgn:数据清洗前后箱图,未打包结果均展示于readme当中
+- 'model':pkl文件
+- 'src':data_clean:step01-step19:数据清洗，dangerous_factory_analysis：危险因素分析，anesthesia_predictions_model：交互页面构建
+- 'history':前期探索及推翻归档，主代码请查看src文件夹
 
 ---
 ### 2.核心工作：按照临床规则的数据治理及建模
@@ -100,5 +105,7 @@
 - **改进-2**:其实可先分为正常/不正常二分类组，在不正常里在细分不正常类别，即可避免因不加权导致的模型高概率预测多少类，也可避免加权导致的模型因为召回率牺牲精确率，也可避免SMOTE补少数类别导致的不匹配真实数据分布情况。
 - **问题-3**：数据缺失多，即使补差后依旧较多，且缺失类可能蕴含信息（该手术不需要该种检查），故又将缺失单独归为一类，导致的数据稀疏或某项指标里缺失反而为大类
 - **问题-4**：交互页面较为粗糙，且没有对输入方不合理数据进行限制（比如：模型中引入缺失类，模型中有缺失类的归类，但实际上若对方勾选缺失，理应不能出结果），以及因为从临床使用出发，不可能让医生计算后当场填入，预测所用BMI和mbp均为输入身高、体重、舒张压、收缩压后计算，但若数字未输入会触发错误尚未解决。
+- **问题—5**：从shap瀑布图来看，ASA评分高时反而显示术后循环安全，考虑其中原因采用了无序多分类，one-hot编码抹平差异，应该采用有序多分类编码，还有术后循环安全是对术后安全后的人群进行的判断，页面理应如术后不安全就不在细分做预测。
 
 ---  
+
