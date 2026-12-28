@@ -17,6 +17,8 @@
 - 'model':pkl文件
 - 'src':data_clean:step01-step19:数据清洗，dangerous_factory_analysis：危险因素分析，anesthesia_predictions_model：交互页面构建
 - 'history':前期探索及推翻归档，主代码请查看src文件夹
+- demo_data 用于测试交互页面的数据
+- **数据说明**：数据为INSPIRE围术期数据，需申请后获得，故本仓库不包含原始数据
 
 ---
 ### 2.核心工作：按照临床规则的数据治理及建模
